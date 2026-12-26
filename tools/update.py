@@ -67,8 +67,9 @@ HEAD_META = """<meta name="apple-mobile-web-app-capable" content="yes">
 if(/\\/index$/.test(location.pathname))history.replaceState(null,"",location.pathname.slice(0,-5)+location.search+location.hash);})();
 </script>
 <style>
-/* iOS 26 的主屏幕网页会少算一截时间栏的高度，底下空一条；这样写能让它重新量一次 */
-@media (display-mode:standalone){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}}
+/* iOS 26 的主屏幕网页，内容比屏幕矮就少给一截（正好是时间栏的高度），底下空一条，什么都画不上去。
+   把整页撑到和屏幕一样高，它才给足。原版锁死了整页滚动，锁着就撑不开，所以这里放开；撑开后没有多余的可滚 */
+@media (display-mode:standalone){html:not(.tv-short){min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)));overflow:hidden auto!important;overscroll-behavior:none}}
 </style>"""
 
 SOURCE_LINK = (

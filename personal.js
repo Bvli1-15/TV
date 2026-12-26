@@ -61,13 +61,30 @@
   }
 
   /* ---------- 首页背景 ---------- */
+  // 图最上面和最下面一截的平均颜色（盖上那层薄纱以后的）
+  async function edges(pic) {
+    const img = new Image(), c = document.createElement('canvas'), g = c.getContext('2d');
+    img.src = pic.data;
+    await img.decode();
+    c.width = 8; c.height = 40;
+    g.drawImage(img, 0, 0, 8, 40);
+    const veil = pic.dark ? [18, 19, 22, .58] : [222, 223, 226, .64];
+    const mean = (y, h) => {
+      const px = g.getImageData(0, y, 8, h).data, sum = [0, 0, 0];
+      px.forEach((v, i) => { if (i % 4 < 3) sum[i % 4] += v; });
+      return '#' + sum.map((v, k) => Math.round(v / (8 * h) * (1 - veil[3]) + veil[k] * veil[3]).toString(16).padStart(2, '0')).join('');
+    };
+    return { head: mean(0, 2), foot: mean(37, 3) };
+  }
   const sheet = document.head.appendChild(document.createElement('style'));
   async function showBackground() {
     const pic = chosen('bg') && (await all('bg')).find(p => p.id === chosen('bg'));
+    const edge = pic && await edges(pic);
+    if (edge) root.dataset.head = edge.head; // 时间栏的颜色
     root.classList.toggle('tv-has-bg', !!pic);
     root.classList.toggle('tv-bg-dark', !!pic && pic.dark);
     // 画在最底层的画布上，这样 iOS 26 底下多出来的那条空白也能铺到
-    sheet.textContent = pic ? `html.tv-has-bg{--tv-pic:url(${pic.data});--tv-h:${Math.max(screen.height, innerHeight)}px}` : '';
+    sheet.textContent = pic ? `html.tv-has-bg{--tv-pic:url(${pic.data});--tv-h:${Math.max(screen.height, innerHeight)}px;--tv-head:${edge.head};--tv-foot:${edge.foot}}` : '';
   }
   const onHome = () => root.classList.toggle('tv-home', document.getElementById('pageHome').classList.contains('active'));
   const turn = switchPage;

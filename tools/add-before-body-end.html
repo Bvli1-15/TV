@@ -39,8 +39,13 @@ html.tv-gap mdui-navigation-bar{height:58px}
 html.tv-gap body{padding-bottom:58px!important}
 html.tv-gap mdui-navigation-bar-item{padding-top:4px;padding-bottom:0}
 /* 首页背景（personal.js）：图画在最底下，上面的标题栏、内容、导航栏都透出来 */
-html.tv-has-bg.tv-home:not(.tv-fs):not(:has(body.player-open)){background:linear-gradient(rgba(222,223,226,.62),rgba(222,223,226,.34) 28%,rgba(222,223,226,.34) 70%,rgba(222,223,226,.66)) 0 0/100% var(--tv-h) no-repeat,var(--tv-pic) 50% 0/auto var(--tv-h) no-repeat,#E4E5E7}
-html.tv-has-bg.tv-bg-dark.tv-home:not(.tv-fs):not(:has(body.player-open)){background:linear-gradient(rgba(18,19,22,.55),rgba(18,19,22,.26) 28%,rgba(18,19,22,.26) 70%,rgba(18,19,22,.6)) 0 0/100% var(--tv-h) no-repeat,var(--tv-pic) 50% 0/auto var(--tv-h) no-repeat,#1A1B1E}
+html.tv-has-bg{--tv-veil:linear-gradient(rgba(222,223,226,.62),rgba(222,223,226,.34) 28%,rgba(222,223,226,.34) 70%,rgba(222,223,226,.66));--tv-fade:linear-gradient(transparent,transparent)}
+html.tv-has-bg.tv-bg-dark{--tv-veil:linear-gradient(rgba(18,19,22,.55),rgba(18,19,22,.26) 28%,rgba(18,19,22,.26) 70%,rgba(18,19,22,.6))}
+/* 画不到的那一条只能填一种颜色，就让图慢慢过渡成那个颜色，不要一刀切断 */
+html.tv-has-bg.tv-gap{--tv-fade:linear-gradient(transparent calc(var(--tv-vh) - 210px),var(--tv-foot) calc(var(--tv-vh) - 12px))}
+html.tv-has-bg.tv-below{--tv-fade:linear-gradient(var(--tv-head),transparent 110px)}
+html.tv-has-bg.tv-home:not(.tv-fs):not(:has(body.player-open)){background:var(--tv-fade) 0 0/100% var(--tv-h) no-repeat,var(--tv-veil) 0 0/100% var(--tv-h) no-repeat,var(--tv-pic) 50% 0/auto var(--tv-h) no-repeat,var(--tv-head)}
+html.tv-has-bg.tv-gap.tv-home:not(.tv-fs):not(:has(body.player-open)){background-color:var(--tv-foot)}
 @media(orientation:landscape){html.tv-has-bg.tv-home{background-size:cover!important}}
 html.tv-has-bg.tv-home:not(.tv-fs) :is(body,.top-bar,mdui-navigation-bar){background:transparent!important;box-shadow:none}
 html.tv-has-bg.tv-home:not(.tv-fs) body::before{background:transparent}
@@ -88,10 +93,10 @@ try{HLS_LOAD_CFG.maxBufferLength=120;HLS_LOAD_CFG.maxMaxBufferLength=300;}catch(
   var bars=[].slice.call(document.querySelectorAll('meta[name="theme-color"]')),plain=bars.map(function(n){return n.content;});
   function tint(){
     var on=function(c){return root.classList.contains(c);};
-    var now=on("tv-fs")?"#000000":on("tv-home")&&on("tv-has-bg")?(on("tv-bg-dark")?"#1A1B1E":"#E4E5E7"):"";
+    var now=on("tv-fs")?"#000000":on("tv-home")&&on("tv-has-bg")?root.dataset.head||"":"";
     bars.forEach(function(n,i){var c=now||plain[i];if(n.content!==c)n.content=c;});
   }
-  new MutationObserver(tint).observe(root,{attributes:true,attributeFilter:["class"]});
+  new MutationObserver(tint).observe(root,{attributes:true,attributeFilter:["class","data-head"]});
   applyFsLayout=function(){
     layout();
     if(!isFs)return;
@@ -101,8 +106,12 @@ try{HLS_LOAD_CFG.maxBufferLength=120;HLS_LOAD_CFG.maxMaxBufferLength=300;}catch(
     if(bar)playerOverlay.style.width=(innerHeight-bar)+"px";
   };
   clearFsLayout=function(){clear();playerOverlay.style.top="";root.classList.remove("tv-fs");};
+  /* tv-gap：旧图标，底下有一条画不到；tv-below：重新添加过的图标，页面从时间栏下面开始 */
   function gap(){
-    root.classList.toggle("tv-gap",innerHeight>innerWidth&&probe.offsetHeight>20&&innerHeight<screen.height-20);
+    var tall=innerHeight>innerWidth,less=tall&&innerHeight<screen.height-20,bar=probe.offsetHeight>20;
+    root.classList.toggle("tv-gap",less&&bar);
+    root.classList.toggle("tv-below",less&&!bar&&navigator.standalone===true);
+    root.style.setProperty("--tv-vh",innerHeight+"px");
   }
   /* 首页不放收藏了，右上角的心直接打开“全部收藏” */
   document.getElementById("btnFavTop").addEventListener("click",function(e){e.stopImmediatePropagation();openAllFav();},true);
@@ -112,8 +121,10 @@ try{HLS_LOAD_CFG.maxBufferLength=120;HLS_LOAD_CFG.maxMaxBufferLength=300;}catch(
   /* iPhone 刚打开时量不到时间栏有多高，过一会儿才有，所以多量几次 */
   gap();addEventListener("resize",gap);addEventListener("pageshow",gap);
   [300,1000,2500,5000].forEach(function(ms){setTimeout(gap,ms);});
-  /* 重新量了还是短一截，就撤掉那条样式，免得页面能多滚出一段 */
-  setTimeout(function(){if(innerHeight>innerWidth&&innerHeight<screen.height-20)root.style.minHeight="0";},4000);
+  /* 有时要再推一下才肯重新量；推了还是短，就退回原样，免得页面能多滚出一段 */
+  function short(){return innerHeight>innerWidth&&innerHeight<screen.height-20&&probe.offsetHeight>20;}
+  setTimeout(function(){if(short())root.style.minHeight=screen.height+1+"px";},1500);
+  setTimeout(function(){root.style.minHeight="";if(short()){root.classList.add("tv-short");scrollTo(0,0);}gap();},4000);
 })();
 </script>
 <script src="gesture.js"></script>
