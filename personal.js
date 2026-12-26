@@ -95,7 +95,7 @@
       if (text.length <= URL_BUDGET) { move = text; full = ls === some; break; }
     }
     const icon = pic ? 'icon=' + b64(unb64(pic.data.split(',')[1])) + '&' : '';
-    return { url: location.origin + location.pathname.replace(/[^/]*$/, '') + '#' + icon + (move ? 'move=' + move : 'go=1'), moved: !!move, full };
+    return { url: location.origin + location.pathname.replace(/[^/]*$/, '') + 'index#' + icon + (move ? 'move=' + move : 'go=1'), moved: !!move, full };
   }
 
   async function takeOver() {

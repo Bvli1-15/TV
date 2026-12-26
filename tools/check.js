@@ -17,7 +17,7 @@ function expect(name, got, want) {
 (async () => {
   const server = http.createServer((req, res) => {
     let file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
-    if (file === ROOT + path.sep) file += 'index.html';
+    if (file === ROOT + path.sep || file === path.join(ROOT, 'index')) file = path.join(ROOT, 'index.html'); // GitHub 上 /index 也能打开
     if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       res.writeHead(404).end();
       return;
@@ -99,6 +99,11 @@ function expect(name, got, want) {
       switchPage('home');
       return history.length + [...document.querySelectorAll('#pageHome > *')].filter(n => n.offsetParent).map(n => n.id).join();
     }), '0');
+    const paper = () => page.evaluate(() => [getComputedStyle(document.body).backgroundColor, [...document.querySelectorAll('meta[name="theme-color"]')].find(n => matchMedia(n.media).matches).content, document.querySelectorAll('meta[name*="status-bar"]').length].join(' '));
+    expect('浅色是白底，时间栏同色', await paper(), 'rgb(255, 255, 255) #FFFFFF 0');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    expect('深色没变，时间栏同色', await paper(), 'rgb(21, 22, 25) #151619 0');
+    await page.emulateMedia({ colorScheme: 'light' });
     expect('右上角只有收藏', await page.evaluate(() => !btnLang.offsetParent && !!btnFavTop.offsetParent), true);
     // 每个能看见的东西，字、底、边框都得是灰的（三个通道差不多）
     const colours = () => page.evaluate(() => {
@@ -187,11 +192,11 @@ function expect(name, got, want) {
     await old.locator('#tv-icon').locator('xpath=../input').setInputFiles(path.join(ROOT, 'icon-512.png'));
     await old.waitForTimeout(1500);
     const link = await old.evaluate(() => document.querySelector('.tv-go').href);
-    expect('打开 Safari 的网址', /^x-safari-http:.*#icon=[\w-]+&move=[\w-]+$/.test(link), true);
+    expect('打开 Safari 的网址', /^x-safari-http:.*index#icon=[\w-]+&move=[\w-]+$/.test(link), true);
     const fresh = await app();
     await fresh.goto(link.replace('x-safari-', ''), { waitUntil: 'domcontentloaded' });
     await fresh.waitForTimeout(4000);
-    expect('新图标里记录和图标都在', await fresh.evaluate(() => [history.length, document.querySelectorAll('#tv-icon .tv-tile').length, location.hash].join()), '1,3,');
+    expect('新图标里记录和图标都在', await fresh.evaluate(() => [history.length, document.querySelectorAll('#tv-icon .tv-tile').length, location.pathname + location.hash].join()), '1,3,/');
     await old.context().close();
     await fresh.context().close();
     await page.evaluate(() => { closeSettingsDetail(); switchPage('home'); });
@@ -215,6 +220,7 @@ function expect(name, got, want) {
     });
     await page.waitForTimeout(2600);
     expect('没有掉进系统播放器', await page.evaluate(() => window.systemPlayer), 0);
+    expect('全屏时时间栏变黑', await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), '#000000');
     expect('画面铺满屏幕', await page.evaluate(() => {
       const r = videoEl.getBoundingClientRect();
       return [r.width, r.height].map(Math.round).join('x');

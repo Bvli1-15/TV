@@ -1,15 +1,16 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later
-   全站配色：阴天的灰。只有黑、白、灰，灰里带一点点冷。
+   全站配色：忧郁的黑白灰。
+   浅色：白纸、浅灰、深灰，没有真正的黑，灰里一点颜色都不带。深色：阴天的灰。
    上半是网站自己的颜色，下半是按钮、开关这些组件的；手机开深色模式时用第二组。 */
 :root{
-  --p:#33353A!important;--on-p:#F1F2F4!important;--p-c:#AEB0B4!important;--on-p-c:#18191C!important;
-  --s:#5A5C60!important;--on-s:#F1F2F4!important;--s-c:#B6B8BC!important;--on-s-c:#1C1D20!important;
-  --t:#67696D!important;--t-c:#B9BBBE!important;
-  --sf:#D3D4D7!important;--sf-v:#C3C5C8!important;--on-sf:#18191C!important;--on-sf-v:#414347!important;
-  --ol:#6E7074!important;--ol-v:#A8AAAD!important;
-  --e:#2B2C2F!important;--e-c:#C6C8CB!important;--err:#2B2C2F;
-  --inv-s:#2B2C2F!important;--inv-on-s:#E8E9EB!important;
-  --mdui-color-primary-light:58,60,62;--mdui-color-primary-container-light:174,176,178;--mdui-color-on-primary-light:240,242,244;--mdui-color-on-primary-container-light:26,27,30;--mdui-color-inverse-primary-light:198,200,202;--mdui-color-secondary-light:90,92,94;--mdui-color-secondary-container-light:180,182,184;--mdui-color-on-secondary-light:254,255,255;--mdui-color-on-secondary-container-light:26,28,30;--mdui-color-tertiary-light:102,104,106;--mdui-color-tertiary-container-light:184,185,188;--mdui-color-on-tertiary-light:254,255,255;--mdui-color-on-tertiary-container-light:25,26,29;--mdui-color-surface-light:211,212,215;--mdui-color-surface-dim-light:191,192,195;--mdui-color-surface-bright-light:217,219,221;--mdui-color-surface-container-lowest-light:223,225,227;--mdui-color-surface-container-low-light:207,208,211;--mdui-color-surface-container-light:201,203,205;--mdui-color-surface-container-high-light:197,198,201;--mdui-color-surface-container-highest-light:191,193,195;--mdui-color-surface-variant-light:193,194,197;--mdui-color-on-surface-light:26,28,30;--mdui-color-on-surface-variant-light:65,67,71;--mdui-color-inverse-surface-light:47,49,51;--mdui-color-inverse-on-surface-light:240,241,244;--mdui-color-background-light:211,212,215;--mdui-color-on-background-light:26,28,30;--mdui-color-error-light:72,74,76;--mdui-color-error-container-light:184,186,188;--mdui-color-on-error-light:254,255,255;--mdui-color-on-error-container-light:27,29,31;--mdui-color-outline-light:122,124,126;--mdui-color-outline-variant-light:166,168,170;--mdui-color-surface-tint-color-light:95,96,99
+  --p:#6B6B6B!important;--on-p:#FFFFFF!important;--p-c:#DFDFDF!important;--on-p-c:#505050!important;
+  --s:#838383!important;--on-s:#FFFFFF!important;--s-c:#E4E4E4!important;--on-s-c:#545454!important;
+  --t:#909090!important;--t-c:#E6E6E6!important;
+  --sf:#FFFFFF!important;--sf-v:#ECECEC!important;--on-sf:#505050!important;--on-sf-v:#6C6C6C!important;
+  --ol:#979797!important;--ol-v:#D9D9D9!important;
+  --e:#636363!important;--e-c:#F0F0F0!important;--err:#636363;
+  --inv-s:#636363!important;--inv-on-s:#FFFFFF!important;
+  --mdui-color-primary-light:108,108,108;--mdui-color-primary-container-light:222,222,222;--mdui-color-on-primary-light:255,255,255;--mdui-color-on-primary-container-light:82,82,82;--mdui-color-inverse-primary-light:240,240,240;--mdui-color-secondary-light:131,131,131;--mdui-color-secondary-container-light:227,227,227;--mdui-color-on-secondary-light:255,255,255;--mdui-color-on-secondary-container-light:83,83,83;--mdui-color-tertiary-light:142,142,142;--mdui-color-tertiary-container-light:229,229,229;--mdui-color-on-tertiary-light:255,255,255;--mdui-color-on-tertiary-container-light:81,81,81;--mdui-color-surface-light:255,255,255;--mdui-color-surface-dim-light:233,233,233;--mdui-color-surface-bright-light:255,255,255;--mdui-color-surface-container-lowest-light:255,255,255;--mdui-color-surface-container-low-light:254,254,254;--mdui-color-surface-container-light:245,245,245;--mdui-color-surface-container-high-light:237,237,237;--mdui-color-surface-container-highest-light:234,234,234;--mdui-color-surface-variant-light:234,234,234;--mdui-color-on-surface-light:83,83,83;--mdui-color-on-surface-variant-light:108,108,108;--mdui-color-inverse-surface-light:103,103,103;--mdui-color-inverse-on-surface-light:255,255,255;--mdui-color-background-light:255,255,255;--mdui-color-on-background-light:83,83,83;--mdui-color-error-light:112,112,112;--mdui-color-error-container-light:229,229,229;--mdui-color-on-error-light:255,255,255;--mdui-color-on-error-container-light:84,84,84;--mdui-color-outline-light:164,164,164;--mdui-color-outline-variant-light:215,215,215;--mdui-color-surface-tint-color-light:135,135,135
 }
 @media(prefers-color-scheme:dark){:root{
   --p:#C9CBCF!important;--on-p:#202124!important;--p-c:#484A4E!important;--on-p-c:#E4E5E8!important;
@@ -35,5 +36,7 @@
 .player-header .fav-btn.active{background:var(--p-c);color:var(--on-sf)}
 /* 海报也是黑白的；播放时的画面不受影响。想看彩色海报，删掉下面这一条 */
 .card-img img,.card-img-wrap img,.suggest-box img,mdui-avatar{filter:grayscale(1) contrast(.94) brightness(.97)}
+/* 浅色时海报淡一点，像褪了色的印刷品 */
+@media(prefers-color-scheme:light){.card-img img,.card-img-wrap img,.suggest-box img,mdui-avatar{filter:grayscale(1) contrast(.62) brightness(1.18)}}
 /* 只有这一套颜色，选颜色的地方用不上了 */
 #themeOptions,.st-item:has(>#themeOptions){display:none!important}

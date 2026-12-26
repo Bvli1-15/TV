@@ -17,7 +17,7 @@
 | 跳广告的模型和运行库也存了一份，原项目没了也能下 | `models/`、`vendor/ort/` |
 | 首页历史记录铺开，一排三部，最多 60 部 | 样式在 `tools/add-before-body-end.html`，数量在 `tools/update.py` |
 | 首页只留历史记录（热门推荐、为你推荐、收藏都不显示） | `tools/update.py` 里改两处，`tools/add-before-body-end.html` 里藏掉 |
-| 配色：忧郁的黑白灰，海报也是黑白 | `tools/palette.css` |
+| 配色：浅色是白底、浅灰、深灰（没有纯黑，零饱和），深色是阴天的灰；海报也是黑白 | `tools/palette.css` |
 | 右上角只留收藏 | `tools/add-before-body-end.html` |
 | 外观与语言里换桌面图标、首页背景：换过的都留着，长按删除。图只存在手机里；导出备份时一起带上 | `personal.js`，样式在 `tools/add-before-body-end.html` |
 | 换图标的走法：iPhone 只在“添加到主屏幕”时读图标，所以带着图和观看记录跳到 Safari（都在网址 # 后面），重新添加，新图标第一次打开时把记录放回去 | `personal.js`；开头换图标那几行在 `tools/update.py` 的 `HEAD_META` |
@@ -25,7 +25,7 @@
 | 原来的图标 | `icon-180.png`（主屏幕）、`icon-512.png` |
 | 改过的字（左上角标题 A Shelf of Evenings） | `tools/texts.json` |
 | 标题字体 Inter 900（OFL 许可） | `tools/update.py` 里的 `TITLE_FONT`，样式在 `tools/add-before-body-end.html` |
-| 主屏幕图标下面的名字 Evenings、时间栏样式 | `tools/update.py` 里的 `HEAD_META`，改了要重新添加图标才生效 |
+| 主屏幕图标下面的名字 Evenings、时间栏跟页面同色（不写 status-bar-style，用 theme-color） | `tools/update.py` 里的 `HEAD_META`，改了要重新添加图标才生效 |
 
 ## 改东西的时候
 

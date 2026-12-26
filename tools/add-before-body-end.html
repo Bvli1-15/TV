@@ -1,7 +1,9 @@
 <style>
 /* 从主屏幕打开时，页面会铺到时间栏下面：把位置留出来，时间、灵动岛和电量才不会挡住东西 */
 body{padding-top:env(safe-area-inset-top,0px)}
-body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#1A1B1E;z-index:250;pointer-events:none}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--sf);z-index:250;pointer-events:none}
+/* 旧图标的时间固定是白字，白底上看不见，所以浅色时垫一条灰；重新添加过的图标没有这一条 */
+@media(prefers-color-scheme:light){body::before{background:#757575}}
 .player-overlay:not(.fs-mode),.fullpage-overlay,.wt-panel{padding-top:env(safe-area-inset-top,0px);box-sizing:border-box}
 /* 全屏时画面从时间栏下面开始（见下面的脚本），时间栏和画面外的地方都是黑的 */
 html.tv-fs,html.tv-fs body{background:#000}
@@ -59,7 +61,7 @@ html.tv-has-bg.tv-home #pageHome .card-img{--on-sf:#18191C;--on-sf-v:#414347}
 .tv-panel{position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(18,19,22,.5)}
 .tv-panel.top{align-items:flex-start;padding-top:calc(48px + env(safe-area-inset-top,0px))}
 .tv-card{width:100%;max-width:340px;box-sizing:border-box;padding:26px 22px 16px;border-radius:24px;background:var(--sf);color:var(--on-sf);text-align:center}
-.tv-card img{width:84px;height:84px;border-radius:19px;object-fit:cover}
+.tv-card img{width:84px;height:84px;border-radius:19px;object-fit:cover;box-shadow:0 0 0 1px var(--ol-v)}
 .tv-card h3{margin:14px 0 10px;font-size:19px}
 .tv-card p,.tv-card ol{margin:0 0 12px;font-size:14px;line-height:1.65;text-align:left;color:var(--on-sf-v)}
 .tv-card ol{padding-left:20px}.tv-card li{margin-bottom:4px}
@@ -84,15 +86,18 @@ try{HLS_LOAD_CFG.maxBufferLength=120;HLS_LOAD_CFG.maxMaxBufferLength=300;}catch(
   probe.style.cssText="position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none";
   document.body.appendChild(probe);
   var layout=applyFsLayout,clear=clearFsLayout;
+  /* 时间栏的颜色：全屏看片时黑，平时跟页面一样 */
+  var bars=[].slice.call(document.querySelectorAll('meta[name="theme-color"]')),plain=bars.map(function(n){return n.content;});
+  function tint(){bars.forEach(function(n,i){n.content=root.classList.contains("tv-fs")?"#000000":plain[i];});}
   applyFsLayout=function(){
     layout();
     if(!isFs)return;
-    root.classList.add("tv-fs");
+    root.classList.add("tv-fs");tint();
     var bar=innerHeight>innerWidth?probe.offsetHeight:0;
     playerOverlay.style.top=bar?"calc(50% + "+bar/2+"px)":"";
     if(bar)playerOverlay.style.width=(innerHeight-bar)+"px";
   };
-  clearFsLayout=function(){clear();playerOverlay.style.top="";root.classList.remove("tv-fs");};
+  clearFsLayout=function(){clear();playerOverlay.style.top="";root.classList.remove("tv-fs");tint();};
   function gap(){
     root.classList.toggle("tv-gap",innerHeight>innerWidth&&probe.offsetHeight>20&&innerHeight<screen.height-20);
   }

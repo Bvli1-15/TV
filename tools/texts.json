@@ -1,4 +1,5 @@
 [
   ["<div class=\"title\" id=\"topTitle\">TVBox Web</div>", "<div class=\"title\" id=\"topTitle\">A Shelf of Evenings</div>"],
-  ["<title>TVBox Web · 影视资源中心</title>", "<title>A Shelf of Evenings</title>"]
+  ["<title>TVBox Web · 影视资源中心</title>", "<title>A Shelf of Evenings</title>"],
+  ["lucide:badge-hd", "lucide:image-upscale"]
 ]

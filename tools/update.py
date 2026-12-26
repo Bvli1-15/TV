@@ -55,12 +55,16 @@ TITLE_FONT = ("@fontsource/inter", "6.0.0", "files/inter-latin-900-normal.woff2"
 
 HEAD_META = """<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<!-- 不写 status-bar-style：这样时间栏跟着页面颜色走，字自动变黑变白。添加图标那一刻才读，改了要重新添加 -->
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#151619" media="(prefers-color-scheme:dark)">
 <meta name="apple-mobile-web-app-title" content="Evenings">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <script>
 /* 换桌面图标：图放在网址 # 后面带过来，要赶在 Safari 读图标之前换上（见 personal.js） */
-(function(){var m=/[#&]icon=([\\w-]+)/.exec(location.hash);if(m)document.querySelector('link[rel="apple-touch-icon"]').href="data:image/jpeg;base64,"+m[1].replace(/-/g,"+").replace(/_/g,"/");})();
+(function(){var m=/[#&]icon=([\\w-]+)/.exec(location.hash);if(m)document.querySelector('link[rel="apple-touch-icon"]').href="data:image/jpeg;base64,"+m[1].replace(/-/g,"+").replace(/_/g,"/");
+/* 从 …/index 打开是为了绕开 Safari 里存着的旧版；打开后换回正常网址，图标记住的才是它 */
+if(/\\/index$/.test(location.pathname))history.replaceState(null,"",location.pathname.slice(0,-5)+location.search+location.hash);})();
 </script>
 <style>
 /* iOS 26 的主屏幕网页会少算一截时间栏的高度，底下空一条；这样写能让它重新量一次 */
