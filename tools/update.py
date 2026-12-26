@@ -22,7 +22,7 @@ ORIGIN = "https://github.com/silverbullet-liang/tvbox-web"
 NEEDED = [
     'id="playerOverlay"', 'id="videoEl"', 'id="videoWrap"', 'id="btnFullscreen"',
     'id="btnWatchTogether"', "webkitEnterFullscreen", "function mediaAudio(",
-    "var _mediaAudio=", "fs-mode", "function applyFsLayout(){", "function clearFsLayout(){", "function switchPage(page){", 'id="contentArea"',
+    "var _mediaAudio=", "fs-mode", "function applyFsLayout(){", "function clearFsLayout(){", "function switchPage(page){", "function openAllFav(){", 'id="btnFavTop"', 'id="contentArea"',
     'id="btnSpeed"', "vidSpeed=1", "speed-item",
     "hlsInst=null", "function adShowUndo(from,to){", "adS.disabledEp",
 ]

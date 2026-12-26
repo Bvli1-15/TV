@@ -76,7 +76,20 @@ function expect(name, got, want) {
         return Math.abs(document.querySelector(sel).getBoundingClientRect().top - contentArea.getBoundingClientRect().top) <= 16;
       }, [name, box]), true);
     }
+    expect('回顶部的箭头在正中', await page.evaluate(async () => {
+      btnTop.style.display = 'flex';
+      await new Promise(done => setTimeout(done, 300));
+      const a = btnTop.getBoundingClientRect(), b = btnTop.firstElementChild.getBoundingClientRect();
+      return Math.hypot(b.x + b.width / 2 - a.x - a.width / 2, b.y + b.height / 2 - a.y - a.height / 2) < 1.5;
+    }), true);
     await page.evaluate(() => switchPage('home'));
+    await page.locator('#btnFavTop').tap();
+    await page.waitForTimeout(500);
+    expect('右上角的心打开收藏', await page.evaluate(() => {
+      const open = isAllFavOpen() && allFavOverlay.getBoundingClientRect().height > 300;
+      closeAllFav();
+      return open;
+    }), true);
     await cdp0.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
     expect('加大缓冲', await page.evaluate(() => HLS_LOAD_CFG.maxBufferLength), 120);
     await page.evaluate(async () => {

@@ -8981,6 +8981,9 @@ html.tv-fs mdui-navigation-bar,html.tv-fs .bottom-nav{display:none!important}
 .empty{flex-direction:column;align-items:center}
 .search-field mdui-text-field::part(container){box-shadow:none;background:transparent}
 .set-nav[data-title="首页与预加载"]{display:none}
+/* 回顶部的箭头放在按钮正中 */
+#btnTop::part(button){padding:0;width:100%;display:flex;align-items:center;justify-content:center}
+#btnTop::part(label){display:none}
 /* 首页只留历史记录；设置里管推荐的那一块也用不上了 */
 #homeBannerSection,#homeRecSection,#favHomeSection,#preloadSection,#preloadSection+mdui-divider{display:none!important}
 /* 底下多出一条空白的时候（iOS 26 的毛病，见 NOTES.md），导航栏收矮一点，免得叠在一起太宽 */
@@ -9014,6 +9017,8 @@ try{HLS_LOAD_CFG.maxBufferLength=120;HLS_LOAD_CFG.maxMaxBufferLength=300;}catch(
   function gap(){
     root.classList.toggle("tv-gap",innerHeight>innerWidth&&probe.offsetHeight>20&&innerHeight<screen.height-20);
   }
+  /* 首页不放收藏了，右上角的心直接打开“全部收藏” */
+  document.getElementById("btnFavTop").addEventListener("click",function(e){e.stopImmediatePropagation();openAllFav();},true);
   /* 换页时从头看起，不然会停在上一页滚到的地方 */
   var turn=switchPage;
   switchPage=function(page){turn(page);document.getElementById("contentArea").scrollTo({top:0,behavior:"instant"});};
