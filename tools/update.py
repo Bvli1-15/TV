@@ -67,7 +67,7 @@ HEAD_META = """<meta name="apple-mobile-web-app-capable" content="yes">
 if(/\\/index$/.test(location.pathname))history.replaceState(null,"",location.pathname.slice(0,-5)+location.search+location.hash);})();
 /* 首页有背景图时，图读出来之前先用它的颜色垫着，免得白一下 */
 (function(){try{var e=JSON.parse(localStorage.getItem("tv_edge")),r=document.documentElement;
-if(+localStorage.getItem("tv_bg")&&e){r.classList.add("tv-has-bg","tv-home");if(e.dark)r.classList.add("tv-bg-dark");r.dataset.head=e.head;r.style.setProperty("--tv-head",e.head);r.style.setProperty("--tv-foot",e.foot);}}catch(x){}})();
+if(+localStorage.getItem("tv_bg")&&e){r.classList.add("tv-has-bg","tv-home");if(e.dark)r.classList.add("tv-bg-dark");if(e.soft)r.classList.add("tv-bg-soft");r.dataset.head=e.head;["head","foot","veil"].forEach(function(k){if(e[k])r.style.setProperty("--tv-"+k,e[k]);});}}catch(x){}})();
 </script>
 <style>
 /* iOS 26 的主屏幕网页，内容比屏幕矮就少给一截（正好是时间栏的高度），底下空一条，什么都画不上去。

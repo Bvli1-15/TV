@@ -39,7 +39,7 @@
 if(/\/index$/.test(location.pathname))history.replaceState(null,"",location.pathname.slice(0,-5)+location.search+location.hash);})();
 /* 首页有背景图时，图读出来之前先用它的颜色垫着，免得白一下 */
 (function(){try{var e=JSON.parse(localStorage.getItem("tv_edge")),r=document.documentElement;
-if(+localStorage.getItem("tv_bg")&&e){r.classList.add("tv-has-bg","tv-home");if(e.dark)r.classList.add("tv-bg-dark");r.dataset.head=e.head;r.style.setProperty("--tv-head",e.head);r.style.setProperty("--tv-foot",e.foot);}}catch(x){}})();
+if(+localStorage.getItem("tv_bg")&&e){r.classList.add("tv-has-bg","tv-home");if(e.dark)r.classList.add("tv-bg-dark");if(e.soft)r.classList.add("tv-bg-soft");r.dataset.head=e.head;["head","foot","veil"].forEach(function(k){if(e[k])r.style.setProperty("--tv-"+k,e[k]);});}}catch(x){}})();
 </script>
 <style>
 /* iOS 26 的主屏幕网页，内容比屏幕矮就少给一截（正好是时间栏的高度），底下空一条，什么都画不上去。
@@ -9019,8 +9019,7 @@ html.tv-gap mdui-navigation-bar{height:58px}
 html.tv-gap body{padding-bottom:58px!important}
 html.tv-gap mdui-navigation-bar-item{padding-top:4px;padding-bottom:0}
 /* 首页背景（personal.js）：图画在最底下，上面的标题栏、内容、导航栏都透出来 */
-html.tv-has-bg{--tv-pic:linear-gradient(transparent,transparent);--tv-h:100lvh;--tv-veil:linear-gradient(rgba(222,223,226,.62),rgba(222,223,226,.34) 28%,rgba(222,223,226,.34) 70%,rgba(222,223,226,.66));--tv-fade:linear-gradient(transparent,transparent)}
-html.tv-has-bg.tv-bg-dark{--tv-veil:linear-gradient(rgba(18,19,22,.55),rgba(18,19,22,.26) 28%,rgba(18,19,22,.26) 70%,rgba(18,19,22,.6))}
+html.tv-has-bg{--tv-pic:linear-gradient(transparent,transparent);--tv-h:100lvh;--tv-veil:linear-gradient(transparent,transparent);--tv-fade:linear-gradient(transparent,transparent)}
 /* 画不到的那一条只能填一种颜色，就让图慢慢过渡成那个颜色，不要一刀切断 */
 html.tv-has-bg.tv-gap{--tv-fade:linear-gradient(transparent calc(var(--tv-vh) - 210px),var(--tv-foot) calc(var(--tv-vh) - 12px))}
 html.tv-has-bg.tv-below{--tv-fade:linear-gradient(var(--tv-head),transparent 110px)}
@@ -9031,7 +9030,12 @@ html.tv-has-bg.tv-home:not(.tv-fs) :is(body,.top-bar,mdui-navigation-bar){backgr
 html.tv-has-bg.tv-home:not(.tv-fs) body::before{background:transparent}
 html.tv-has-bg.tv-home :is(#pageHome,.top-bar,mdui-navigation-bar){--on-sf:#121316;--on-sf-v:#2C2E32;--p:#1F2124;--mdui-color-on-surface-variant:44,46,50;--mdui-color-on-surface:18,19,22}
 html.tv-has-bg.tv-bg-dark.tv-home :is(#pageHome,.top-bar,mdui-navigation-bar){--on-sf:#F1F2F4;--on-sf-v:#D5D7DA;--p:#ECEDEF;--mdui-color-on-surface-variant:213,215,218;--mdui-color-on-surface:241,242,244}
+html.tv-has-bg.tv-bg-soft.tv-home :is(#pageHome,.top-bar,mdui-navigation-bar){--on-sf:#505050;--on-sf-v:#6B6B6B;--p:#6B6B6B;--mdui-color-on-surface-variant:107,107,107;--mdui-color-on-surface:80,80,80}
 html.tv-has-bg.tv-home :is(#pageHome,.top-bar){color:var(--on-sf)}
+/* 片名落在图最花的地方也看得清：描一圈淡影，不动图本身 */
+html.tv-has-bg.tv-home:not(.tv-bg-soft) :is(#pageHome,.top-bar,mdui-navigation-bar){text-shadow:0 0 6px rgba(255,255,255,.7)}
+html.tv-has-bg.tv-bg-dark.tv-home :is(#pageHome,.top-bar,mdui-navigation-bar){text-shadow:0 0 6px rgba(0,0,0,.75),0 1px 2px rgba(0,0,0,.5)}
+html.tv-has-bg.tv-home #pageHome .card-img{text-shadow:none}
 html.tv-has-bg.tv-home #pageHome .card-img{--on-sf:#18191C;--on-sf-v:#414347}
 /* 设置里换图标和背景的两排图 */
 .st-item.tv-pics{flex-direction:column;align-items:stretch;gap:12px;overflow:hidden}

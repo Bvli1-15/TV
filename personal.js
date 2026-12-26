@@ -61,20 +61,36 @@
   }
 
   /* ---------- 首页背景 ---------- */
-  // 图最上面和最下面一截的平均颜色（盖上那层薄纱以后的）
+  // 看图定薄纱：字本来就看得清的地方不盖，图是什么颜色就是什么颜色；太花、太不亮不暗的地方才盖一点。
+  // 顺便算出盖好以后最上面和最下面一截的颜色，给时间栏和收边用
   async function edges(pic) {
     const img = new Image(), c = document.createElement('canvas'), g = c.getContext('2d');
     img.src = pic.data;
     await img.decode();
     c.width = 8; c.height = 40;
     g.drawImage(img, 0, 0, 8, 40);
-    const veil = pic.dark ? [18, 19, 22, .58] : [222, 223, 226, .64];
-    const mean = (y, h) => {
-      const px = g.getImageData(0, y, 8, h).data, sum = [0, 0, 0];
-      px.forEach((v, i) => { if (i % 4 < 3) sum[i % 4] += v; });
-      return '#' + sum.map((v, k) => Math.round(v / (8 * h) * (1 - veil[3]) + veil[k] * veil[3]).toString(16).padStart(2, '0')).join('');
+    const tone = pic.dark ? 0 : 255;
+    const cells = (y, h) => { const d = g.getImageData(0, y, 8, h).data; return Array.from({ length: 8 * h }, (_, i) => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]); };
+    // 这一段里最碍事的那些格子有多亮（浅色字怕亮，深色字怕暗）
+    const worst = (y, h) => {
+      const l = cells(y, h).map(v => (v[0] * .299 + v[1] * .587 + v[2] * .114) / 255).sort((a, b) => a - b);
+      return l[Math.floor(l.length * (pic.dark ? .85 : .15))];
     };
-    return { head: mean(0, 2), foot: mean(37, 3) };
+    const need = (y, h, most) => {
+      const w = worst(y, h), over = pic.dark ? w - .3 : .72 - w;
+      return Math.max(0, Math.min(most, over * 1.2));
+    };
+    const a = [need(0, 6, .6), need(6, 28, .36), need(35, 5, .6)].map(v => +v.toFixed(2));
+    const mean = (y, h, alpha) => {
+      const all = cells(y, h);
+      return '#' + [0, 1, 2].map(k => Math.round(all.reduce((t, v) => t + v[k], 0) / all.length * (1 - alpha) + tone * alpha).toString(16).padStart(2, '0')).join('');
+    };
+    const rgba = v => `rgba(${tone},${tone},${tone},${v})`;
+    return {
+      head: mean(0, 2, a[0]), foot: mean(37, 3, a[2]), dark: !!pic.dark,
+      veil: `linear-gradient(${rgba(a[0])},${rgba(a[1])} 28%,${rgba(a[1])} 70%,${rgba(a[2])})`,
+      soft: !pic.dark && worst(0, 40) > .82 // 几乎是白纸：字用平时的深灰，不用黑
+    };
   }
   const sheet = document.head.appendChild(document.createElement('style'));
   async function showBackground() {
@@ -82,12 +98,12 @@
     const edge = pic && await edges(pic);
     if (edge) {
       root.dataset.head = edge.head; // 时间栏的颜色
-      root.style.setProperty('--tv-head', edge.head);
-      root.style.setProperty('--tv-foot', edge.foot);
-      try { localStorage.setItem('tv_edge', JSON.stringify({ head: edge.head, foot: edge.foot, dark: !!pic.dark })); } catch (e) {}
+      for (const k of ['head', 'foot', 'veil']) root.style.setProperty('--tv-' + k, edge[k]);
+      try { localStorage.setItem('tv_edge', JSON.stringify(edge)); } catch (e) {}
     }
     root.classList.toggle('tv-has-bg', !!pic);
     root.classList.toggle('tv-bg-dark', !!pic && pic.dark);
+    root.classList.toggle('tv-bg-soft', !!edge && edge.soft);
     // 画在最底层的画布上，这样 iOS 26 底下多出来的那条空白也能铺到
     sheet.textContent = pic ? `html.tv-has-bg.tv-has-bg{--tv-pic:url(${pic.data});--tv-h:${Math.max(screen.height, innerHeight)}px}` : '';
   }
