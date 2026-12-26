@@ -46,8 +46,8 @@ LIBS = [
      '<script src="vendor/icons.js"></script>\n<script src="vendor/iconify-icon.min.js"></script>'),
 ]
 ICONS = ("@iconify-json/lucide", "1.2.169")
-# 左上角标题的字体：EB Garamond 最粗的一档（OFL 许可）
-TITLE_FONT = ("@fontsource/eb-garamond", "6.0.0", "files/eb-garamond-latin-800-normal.woff2")
+# 左上角标题的字体：Inter 最粗的一档（OFL 许可）
+TITLE_FONT = ("@fontsource/inter", "6.0.0", "files/inter-latin-900-normal.woff2")
 
 HEAD_META = """<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">

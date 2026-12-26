@@ -55,7 +55,7 @@ function expect(name, got, want) {
       await page.waitForTimeout(1200);
     }
 
-    expect('标题和字体', await page.evaluate(() => [topTitle.textContent, document.fonts.check('800 27px "Title Serif"'), topTitle.scrollWidth <= topTitle.clientWidth].join()), 'A Shelf of Evenings,true,true');
+    expect('标题和字体', await page.evaluate(() => [topTitle.textContent, document.fonts.check('900 27px "Title"'), topTitle.scrollWidth <= topTitle.clientWidth].join()), 'A Shelf of Evenings,true,true');
     expect('加大缓冲', await page.evaluate(() => HLS_LOAD_CFG.maxBufferLength), 120);
     await page.evaluate(async () => {
       playerItem = { vod_name: '测试' };
