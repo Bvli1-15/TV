@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// 手势：两侧长按 3 秒 2 倍速，下滑锁定 2 倍、上滑锁定 3 倍；左侧上下滑亮度，右侧上下滑音量
+// 手势：两侧长按 1 秒 2 倍速，下滑锁定 2 倍、上滑锁定 3 倍；左侧上下滑亮度
+/* global videoEl, vidSpeed:writable */
 (() => {
   'use strict';
 
   // ===== 可以自己改的地方 =====
-  const HOLD_MS = 3000;   // 按多久触发倍速（毫秒），3000 = 3 秒
+  const HOLD_MS = 1000;   // 按多久触发倍速（毫秒），1000 = 1 秒
   const HOLD_RATE = 2;    // 按住时的倍速，下滑锁定的也是它
   const UP_RATE = 3;      // 按住后上滑的倍速
   const LOCK_PX = 40;     // 触发后滑多远算锁定
@@ -26,70 +27,17 @@
   // 只去掉“送进系统播放器”这一下，全屏按钮、选集、字幕都还是网站自己的。
   const TVBOX = !!(document.getElementById('playerOverlay') && document.getElementById('videoEl') &&
     document.getElementById('btnFullscreen'));
-  // 完整版自己占着音频通道，轻量版没有
-  const TV_AUDIO = TVBOX && !!document.getElementById('btnWatchTogether');
-  // 这个函数在网页自己的环境里运行：一个视频只能接一次音频，网站已经接了，音量就加在它那条线上
-  /* global videoEl, _mediaAudio, _mediaAudioCtx, mediaAudio */
-  function tvboxAudio() {
-    const d = document.documentElement;
-    let gain = null, src = null, dead = false;
-    document.addEventListener('edge2x-audio', () => {
-      const want = d.getAttribute('data-edge2x-vol');
-      d.removeAttribute('data-edge2x-vol');
-      d.removeAttribute('data-edge2x-ok');
-      try {
-        const url = videoEl.currentSrc || '';
-        if (!url.startsWith('blob:') && !(_mediaAudio && !/\.m3u8/i.test(url))) return;
-        if (!_mediaAudioCtx) _mediaAudioCtx = new AudioContext();
-        if (_mediaAudioCtx.state !== 'running') _mediaAudioCtx.resume().catch(() => {});
-        if (want === null || _mediaAudioCtx.state !== 'running') return;
-        const a = mediaAudio();
-        if (!a || a.src.mediaElement !== videoEl) return;
-        if (dead) return;
-        if (src !== a.src) {
-          gain = a.ctx.createGain();
-          a.src.disconnect(a.ctx.destination);
-          a.src.connect(gain);
-          gain.connect(a.ctx.destination);
-          src = a.src;
-          // 10 秒都没信号，说明声音不走这条线，改用静音开关
-          const probe = a.ctx.createAnalyser(), data = new Float32Array(probe.fftSize);
-          src.connect(probe);
-          let n = 0;
-          const timer = setInterval(() => {
-            if (videoEl.paused || videoEl.muted) return;
-            probe.getFloatTimeDomainData(data);
-            if (data.some(x => x !== 0)) { dead = false; clearInterval(timer); }
-            else if (++n === 40) { dead = true; gain.gain.value = 1; d.setAttribute('data-edge2x-dead', '1'); }
-          }, 250);
-        }
-        gain.gain.value = +want;
-        d.setAttribute('data-edge2x-ok', '1');
-      } catch (_) {}
-    });
-  }
-  // 不带参数 = 只唤醒音频；带参数 = 设音量，返回是否成功
-  function tvAudio(x) {
-    const d = document.documentElement;
-    if (x !== undefined) d.setAttribute('data-edge2x-vol', x);
-    document.dispatchEvent(new Event('edge2x-audio'));
-    const ok = d.hasAttribute('data-edge2x-ok');
-    d.removeAttribute('data-edge2x-ok');
-    return ok;
-  }
   if (TVBOX) {
     const s = document.createElement('script');
     s.textContent = (WEB_FULLSCREEN ? 'HTMLVideoElement.prototype.webkitEnterFullscreen=function(){};' +
-      'HTMLVideoElement.prototype.webkitEnterFullScreen=function(){};' : '') +
-      '(' + tvboxAudio + ')();';
+      'HTMLVideoElement.prototype.webkitEnterFullScreen=function(){};' : '');
     document.documentElement.appendChild(s);
     s.remove();
   }
 
   /* ---------- 小工具 ---------- */
   const playing = v => !v.paused && !v.ended && v.readyState > 1;
-  const silenced = new WeakSet(); // 被你滑成静音的视频，还要能滑回来
-  const isMain = v => (!v.muted || silenced.has(v)) && !(v.duration < MAIN_SECONDS);
+  const isMain = v => !v.muted && !(v.duration < MAIN_SECONDS);
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
   function el(css, text) {
@@ -208,6 +156,8 @@
     const next = keep ? rate : base;
     lock = keep ? { v, base, rate, since: Date.now() } : null;
     v.playbackRate = next;
+    // 告诉网站现在是几倍，它换集、恢复速度时才不会改回去
+    if (TVBOX) try { vidSpeed = next; } catch (_) {}
     // 网站自己也有长按逻辑时，防止它松手后又把速度改掉
     setTimeout(() => { if (!hold) v.playbackRate = next; }, 60);
     if (pill) { pill.remove(); pill = null; }
@@ -219,82 +169,23 @@
       if (lock && !hold && e.target === lock.v && lock.v.playbackRate === 1) lock.v.playbackRate = lock.rate;
     }, true);
   }
+  // 控制栏上的“1x”和倍速菜单，跟着实际速度走
+  if (TVBOX) {
+    document.addEventListener('ratechange', e => {
+      if (e.target !== videoEl) return;
+      const rate = videoEl.playbackRate;
+      const label = document.querySelector('#btnSpeed span');
+      if (label) label.textContent = rate + 'x';
+      document.querySelectorAll('.speed-item').forEach(n => n.classList.toggle('active', parseFloat(n.dataset.speed) === rate));
+    }, true);
+  }
   // 在网站菜单里另选了倍速，就听网站的，解除锁定
   document.addEventListener('ratechange', e => {
     if (lock && !hold && e.target === lock.v && lock.v.readyState > 1 &&
         Date.now() - lock.since > 400 && lock.v.playbackRate !== lock.rate) lock = null;
   }, true);
 
-  /* ---------- 音量 ---------- */
-  // iPhone / iPad 上 video.volume 会假装改成功，随后弹回 1，所以直接按系统判断。
-  // 能安全接入 Web Audio 的片源用增益调，其余只能静音 / 取消静音
-  const canVolume = !(/iPhone|iPad|iPod/.test(navigator.userAgent) ||
-    (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1));
-  // 记住上次的音量，刷新、换片后沿用；低于 10% 不沿用，免得下次以为没声音
-  const VOL_KEY = 'edge2x-volume';
-  let vol = 1;
-  try {
-    const x = parseFloat(localStorage.getItem(VOL_KEY));
-    if (x >= 0.1 && x <= 2) vol = x;
-  } catch (_) {}
-  const saveVol = () => { try { localStorage.setItem(VOL_KEY, vol); } catch (_) {} };
-  // 耳朵对音量不是线性的，平方一下，滑起来才听得出变化
-  const toGain = x => x <= 1 ? x * x : x;
-  const gains = new WeakMap();
-  let actx = null;
-  let restored = false;
-
-  // 跨域又没授权的片源接进来会彻底没声音，所以只碰确定安全的
-  const tappable = v => {
-    const s = v.currentSrc || '';
-    return s.startsWith('blob:') || (!!s && v.crossOrigin !== null && !/\.m3u8/i.test(s));
-  };
-
-  // iOS 要求在手指操作里启动音频处理
-  function prepareAudio(v) {
-    if (TV_AUDIO) {
-      if (canVolume || !v) return;
-      tvAudio();
-      if (vol !== 1 && !restored) setTimeout(() => { restored = restored || tvAudio(toGain(vol)); }, 200);
-      return;
-    }
-    if (vol !== 1 && v && tappable(v)) setTimeout(() => gainOf(v), 200);
-    if (!canVolume && !actx && v && tappable(v)) {
-      try { actx = new AudioContext(); } catch (_) {}
-    }
-    if (actx && actx.state !== 'running') actx.resume().catch(() => {});
-  }
-
-  function gainOf(v) {
-    const old = gains.get(v);
-    if (old) return old.dead ? null : old.gain;
-    if (!actx || actx.state !== 'running' || !tappable(v)) return null;
-    try {
-      const src = actx.createMediaElementSource(v);
-      const gain = actx.createGain(), probe = actx.createAnalyser();
-      gain.gain.value = toGain(vol);
-      src.connect(gain);
-      gain.connect(actx.destination);
-      src.connect(probe);
-      const rec = { gain, dead: false };
-      gains.set(v, rec);
-      // 有些片源接上了但声音不走这里，10 秒没信号就改用静音开关
-      const data = new Float32Array(probe.fftSize);
-      let n = 0;
-      const timer = setInterval(() => {
-        if (v.paused || v.muted) return;
-        probe.getFloatTimeDomainData(data);
-        if (data.some(x => x !== 0)) { rec.dead = false; clearInterval(timer); }
-        else if (++n === 40) { rec.dead = true; gain.gain.value = 1; }
-      }, 250);
-      return gain;
-    } catch (_) {
-      gains.set(v, { dead: true });
-      return null;
-    }
-  }
-
-  /* ---------- 亮度 / 音量竖滑 ---------- */
+  /* ---------- 左侧竖滑调亮度 ---------- */
   let light = 1; // 1 = 原画面
   let hud = null, hudText, hudBar, hudFill, hudTimer = 0;
 
@@ -323,40 +214,11 @@
     else v.style.setProperty('filter', 'brightness(' + light + ')', 'important');
   }
 
-  function beginSlide(v, left) {
-    if (left) return { kind: 'light', from: light };
-    if (canVolume) return { kind: 'vol', from: v.muted ? 0 : v.volume, max: 1, set: x => { v.volume = x; } };
-    if (TV_AUDIO) {
-      if (tvAudio(toGain(vol))) {
-        restored = true;
-        return { kind: 'vol', from: v.muted ? 0 : vol, max: 2, set: x => { vol = x; tvAudio(toGain(x)); } };
-      }
-      const dead = document.documentElement.hasAttribute('data-edge2x-dead');
-      return { kind: tappable(v) && !dead ? 'wait' : 'mute' };
-    }
-    const gain = gainOf(v);
-    if (gain) return { kind: 'vol', from: v.muted ? 0 : vol, max: 2, set: x => { vol = x; gain.gain.value = toGain(x); } };
-    if (tappable(v) && !gains.has(v)) return { kind: 'wait' };
-    return { kind: 'mute' };
-  }
-
-  function slide(v, s, dy, g) {
+  function slide(v, from, dy, g) {
     const d = -dy / (g.h * 0.7); // 滑过画面高度的七成 = 100%
-    if (s.kind === 'light') {
-      light = Math.round(clamp(s.from + d, 0.1, 1.5) * 100) / 100;
-      applyLight(v);
-      showHud(g, '亮度 ' + Math.round(light * 100) + '%', light / 1.5);
-    } else if (s.kind === 'vol') {
-      const x = clamp(s.from + d, 0, s.max);
-      s.set(x);
-      if (x > 0 && v.muted) v.muted = false;
-      showHud(g, '音量 ' + Math.round(x * 100) + '%', x / s.max);
-    } else if (s.kind === 'wait') {
-      showHud(g, '松手再滑一次就能调音量', null);
-    } else {
-      s.mute = dy > 0;
-      showHud(g, s.mute ? '松手静音' : '松手开声音', null);
-    }
+    light = Math.round(clamp(from + d, 0.1, 1.5) * 100) / 100;
+    applyLight(v);
+    showHud(g, '亮度 ' + Math.round(light * 100) + '%', light / 1.5);
   }
 
   /* ---------- 手势 ---------- */
@@ -417,7 +279,7 @@
     const base = v.playbackRate || 1;
     const me = press = {
       v, g, target, blocked, at, x: t.clientX, y: t.clientY,
-      held: false, moved: false, waiting: false, slide: null, timer: 0, hintTimer: 0
+      held: false, moved: false, waiting: false, slide: false, from: 1, timer: 0, hintTimer: 0
     };
     if (HOLD_MS > HINT_MS * 2) {
       me.hintTimer = setTimeout(() => {
@@ -448,8 +310,9 @@
       clearTimeout(p.timer);
       clearTimeout(p.hintTimer);
       hideHint();
-      if (p.blocked && Math.abs(dy) > Math.abs(dx)) {
-        p.slide = beginSlide(p.v, p.at.x < p.g.w / 2);
+      if (p.blocked && p.at.x < p.g.w / 2 && Math.abs(dy) > Math.abs(dx)) {
+        p.from = light;
+        p.slide = true;
         p.at = now; // 从这里开始算，避免数值跳一下
       }
     }
@@ -457,26 +320,17 @@
     if (e.cancelable) e.preventDefault();
     e.stopImmediatePropagation(); // 别让网站同时把它当成拖进度
     if (p.held) updateHold(now.y - p.at.y);
-    else slide(p.v, p.slide, now.y - p.at.y, p.g);
+    else slide(p.v, p.from, now.y - p.at.y, p.g);
   }, { capture: true, passive: false });
 
   addEventListener('touchend', e => {
-    const c = e.changedTouches[0];
-    prepareAudio(press ? press.v : c && videoAt(c.clientX, c.clientY, e.composedPath()));
     if (!press) return;
     const p = press;
     cancelPress();
     if (p.held || p.slide) {
       if (e.cancelable) e.preventDefault();
       if (p.held) endHold();
-      else {
-        if (p.slide.kind === 'mute') {
-          if (p.slide.mute) silenced.add(p.v);
-          p.v.muted = p.slide.mute;
-        }
-        if (p.slide.kind === 'vol' && !canVolume) saveVol();
-        hideHud(500);
-      }
+      else hideHud(500);
       return;
     }
     // 前面拦了默认行为，这里把正常的“点一下”还给网站

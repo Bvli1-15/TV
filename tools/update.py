@@ -22,7 +22,8 @@ ORIGIN = "https://github.com/silverbullet-liang/tvbox-web"
 NEEDED = [
     'id="playerOverlay"', 'id="videoEl"', 'id="videoWrap"', 'id="btnFullscreen"',
     'id="btnWatchTogether"', "webkitEnterFullscreen", "function mediaAudio(",
-    "var _mediaAudio=", "fs-mode",
+    "var _mediaAudio=", "fs-mode", "function applyFsLayout(){", "function clearFsLayout(){",
+    'id="btnSpeed"', "vidSpeed=1", "speed-item",
 ]
 COPY_FILES = ["LICENSE", "models/digits.int8.json", "models/index.json", "status/status.json"]
 COPY_DIRS = ["legal"]
@@ -48,9 +49,13 @@ ICONS = ("@iconify-json/lucide", "1.2.169")
 
 HEAD_META = """<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="TV">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">"""
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<style>
+/* iOS 26 的主屏幕网页会少算一截时间栏的高度，底下空一条；这样写能让它重新量一次 */
+@media (display-mode:standalone){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}}
+</style>"""
 
 SOURCE_LINK = (
     '<a class="st-item" href="#" id="forkSource" target="_blank" rel="noopener noreferrer">'

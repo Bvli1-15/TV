@@ -8,8 +8,8 @@
 
 | 内容 | 位置 |
 |---|---|
-| 手势：两侧长按 3 秒 2 倍速，下滑锁 2 倍，上滑锁 3 倍，再长按一次解锁；左侧上下滑亮度，右侧上下滑音量 | `gesture.js`，开头有可调的数字 |
-| 主屏幕全屏、顶部时间栏留位 | `tools/add-before-body-end.html` 和 `tools/update.py` 里的 `HEAD_META` |
+| 手势：两侧长按 1 秒 2 倍速，下滑锁 2 倍，上滑锁 3 倍，再长按一次解锁；左侧上下滑亮度；控制栏的倍速数字跟着变 | `gesture.js`，开头有可调的数字 |
+| 主屏幕全屏、让开顶部时间栏（iOS 26 会少算一截高度，底下空一条） | `tools/add-before-body-end.html` 和 `tools/update.py` 里的 `HEAD_META` |
 | 缓冲：先存 120 秒（原版 40 秒），上限 300 秒 | `tools/add-before-body-end.html` |
 | 零件本地化：hls.js、mdui、iconify 和用到的 lucide 图标（ISC 许可）放进仓库，不从国外网站加载 | `tools/update.py` 里的 `LIBS`、`ICONS`，生成到 `vendor/` |
 | 存进手机：打开不等网络，有新版在后台下载，**下次打开才换上** | `tools/sw.js`，生成根目录的 `sw.js` |
@@ -36,5 +36,5 @@
 
 ## 已知限制
 
-- iPhone 不让网页改音量大小。m3u8 片源多半只能静音和恢复，大小按侧边键。
+- iPhone 不让网页改音量大小，音量手势试过没用，已经删掉。大小按侧边键。
 - 网页改不了手机屏幕亮度，左侧滑的是画面明暗。

@@ -85,7 +85,7 @@ function expect(name, got, want) {
     // 画面转了 90°：屏幕右边 = 画面上方
     const hold = async slide => {
       await touch('touchStart', 215, 850);
-      await page.waitForTimeout(3400);
+      await page.waitForTimeout(1300);
       for (let i = 1; i <= 8; i++) await touch('touchMove', 215 + slide * i / 8, 850);
       await page.waitForTimeout(100);
       const during = await rate();
@@ -95,12 +95,33 @@ function expect(name, got, want) {
     };
     expect('长按 2 倍，松手恢复', await hold(0), '2 → 1');
     expect('下滑锁定 2 倍', await hold(-80), '2 → 2');
+    const label = () => page.evaluate(() => document.querySelector('#btnSpeed span').textContent + '/' + vidSpeed);
+    expect('控制栏显示 2x', await label(), '2x/2');
     expect('上滑锁定 3 倍', await hold(80), '3 → 3');
+    expect('控制栏显示 3x', await label(), '3x/3');
     expect('再长按一次解锁', await hold(0), '2 → 1');
+    expect('控制栏显示 1x', await label(), '1x/1');
 
     await touch('touchStart', 300, 90);
     for (let i = 1; i <= 8; i++) await touch('touchMove', 300 - i * 12, 90);
     await touch('touchEnd');
+    const before = await page.evaluate(() => videoEl.style.filter + videoEl.muted);
+    await touch('touchStart', 300, 850);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', 300 - i * 12, 850);
+    await touch('touchEnd');
+    expect('右侧滑动什么都不动', await page.evaluate(() => videoEl.style.filter + videoEl.muted), before);
+
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } });
+    await page.evaluate(() => { applyFsLayout(); showControls(); });
+    expect('全屏让开时间栏', await page.evaluate(() => {
+      const r = playerOverlay.getBoundingClientRect(), b = document.getElementById('btnFullscreen').getBoundingClientRect();
+      return [r.x, r.y, r.width, r.height].map(Math.round).join() + (b.top > 59 && b.bottom < 932 - 33);
+    }), '0,59,430,873true');
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    await page.evaluate(() => exitFsMode());
+    expect('退出全屏恢复原样', await page.evaluate(() => playerOverlay.style.top + document.documentElement.classList.contains('tv-fs')), 'false');
+    await page.evaluate(() => enterFsMode());
+
     expect('左侧滑动调亮度', await page.evaluate(() => /brightness\(0\.\d+\)/.test(videoEl.style.filter)), true);
 
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));

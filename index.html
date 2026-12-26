@@ -27,9 +27,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="TV">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<style>
+/* iOS 26 的主屏幕网页会少算一截时间栏的高度，底下空一条；这样写能让它重新量一次 */
+@media (display-mode:standalone){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}}
+</style>
 <title>TVBox Web · 影视资源中心</title>
 <link rel="icon" type="image/png" href="icon-512.png">
 <script src="vendor/hls.min.js"></script>
@@ -8957,14 +8961,17 @@ bindMediaEvents(nativeVideoEl);
         </div>
       </div>
 <style>
-/* 从主屏幕打开时，页面会铺到时间栏下面：平时留出位置，全屏时让画面占满 */
+/* 从主屏幕打开时，页面会铺到时间栏下面：把位置留出来，时间、灵动岛和电量才不会挡住东西 */
 body{padding-top:env(safe-area-inset-top,0px)}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#1D1B20;z-index:250;pointer-events:none}
 .search-bar{top:env(safe-area-inset-top,0px)}
 .player-overlay:not(.fs-mode),.fullpage-overlay,.wt-panel{padding-top:env(safe-area-inset-top,0px);box-sizing:border-box}
-/* 全屏时画面转了 90°，左右两端会碰到时间栏、灵动岛和底部横条，按钮往里让 */
+/* 全屏时画面从时间栏下面开始（见下面的脚本），时间栏和画面外的地方都是黑的 */
+html.tv-fs,html.tv-fs body{background:#000}
+html.tv-fs body::before{background:#000;z-index:299;bottom:0;height:auto}
+html.tv-fs mdui-navigation-bar,html.tv-fs .bottom-nav{display:none!important}
 .player-overlay.fs-mode .video-controls,.player-overlay.fs-mode .fs-ep-modal{
-  padding-left:max(20px,env(safe-area-inset-top,0px),env(safe-area-inset-left,0px));
+  padding-left:max(20px,env(safe-area-inset-left,0px));
   padding-right:max(20px,env(safe-area-inset-bottom,0px),env(safe-area-inset-right,0px))}
 html.embed-boot body{padding-top:0}
 html.embed-boot body::before{display:none}
@@ -8973,6 +8980,26 @@ html.embed-boot body::before{display:none}
 <script>
 /* 多存一些再播：线路忽快忽慢、或者 2 倍 3 倍速时，40 秒的缓冲很快就见底 */
 try{HLS_LOAD_CFG.maxBufferLength=120;HLS_LOAD_CFG.maxMaxBufferLength=300;}catch(e){}
+</script>
+<script>
+/* 竖着拿、画面转 90° 全屏时，让开顶上的时间栏 */
+(function(){
+  var probe=document.createElement("div"),root=document.documentElement;
+  probe.style.cssText="position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none";
+  document.body.appendChild(probe);
+  var layout=applyFsLayout,clear=clearFsLayout;
+  applyFsLayout=function(){
+    layout();
+    if(!isFs)return;
+    root.classList.add("tv-fs");
+    var bar=innerHeight>innerWidth?probe.offsetHeight:0;
+    playerOverlay.style.top=bar?"calc(50% + "+bar/2+"px)":"";
+    if(bar)playerOverlay.style.width=(innerHeight-bar)+"px";
+  };
+  clearFsLayout=function(){clear();playerOverlay.style.top="";root.classList.remove("tv-fs");};
+  /* 重新量了还是短一截，就撤掉那条样式，免得页面能多滚出一段 */
+  setTimeout(function(){if(innerHeight>innerWidth&&innerHeight<screen.height-20)root.style.minHeight="0";},4000);
+})();
 </script>
 <script src="gesture.js"></script>
 <script>
