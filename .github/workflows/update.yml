@@ -5,7 +5,7 @@ on:
     - cron: '17 21 * * *' # 北京时间每天 05:17
   workflow_dispatch: {}   # 在 Actions 页面也能手动点一次
   push:
-    paths: ['tools/**', 'gesture.js', 'icon-*.png', '.github/workflows/update.yml']
+    paths: ['tools/**', 'gesture.js', 'adbreaks.js', 'icon-*.png', '.github/workflows/update.yml']
 
 permissions:
   contents: write

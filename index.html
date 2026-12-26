@@ -5272,6 +5272,7 @@ window.adSkip={start:adSkipStart,stop:adSkipStop,state:adS};
   /* ================= 广告识别模型（beta） ================= */
 const AD_MODEL_CFG="tvbox.adm.v1", AD_MODEL_STATE="tvbox.adm.state.v1";
 const AD_MODEL_BASES=[
+  ["local","./"],
   ["ghproxy","https://ghproxy.net/https://raw.githubusercontent.com/silverbullet-liang/tvbox-web/main/"],
   ["ghproxy2","https://gh-proxy.com/https://raw.githubusercontent.com/silverbullet-liang/tvbox-web/main/"],
   ["raw","https://raw.githubusercontent.com/silverbullet-liang/tvbox-web/main/"],
@@ -5279,6 +5280,7 @@ const AD_MODEL_BASES=[
 ];
 /* 模型文件下载通道：GitHub 代理优先（支持 Range 分块），jsDelivr 镜像备用 */
 const AD_DL_BASES=[
+  ["local","./",""],
   ["ghproxy","https://ghproxy.net/https://raw.githubusercontent.com/silverbullet-liang/tvbox-web/main/","range"],
   ["gcore","https://gcore.jsdelivr.net/gh/silverbullet-liang/tvbox-web@main/",""],
   ["jsdelivr","https://cdn.jsdelivr.net/gh/silverbullet-liang/tvbox-web@main/",""]
@@ -5664,7 +5666,7 @@ async function admOrtInit(){
   if(!window.ort){
     await new Promise(function(res,rej){
       var el=document.createElement("script");
-      el.src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.1/dist/ort.min.js";
+      el.src="vendor/ort/ort.min.js";
       el.onload=res; el.onerror=function(){rej(new Error("ort 加载失败"));};
       setTimeout(function(){rej(new Error("ort 加载超时"));},25000);
       document.head.appendChild(el);
@@ -5674,7 +5676,7 @@ async function admOrtInit(){
   if(!ort||!ort.env)throw new Error("ort 未就绪");
   ort.env.wasm.numThreads=1;
   ort.env.wasm.simd=false;
-  if(!ort.env.wasm.wasmPaths)ort.env.wasm.wasmPaths="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.1/dist/";
+  if(!ort.env.wasm.wasmPaths)ort.env.wasm.wasmPaths=new URL("vendor/ort/",document.baseURI).href;
   admOrt=ort;
   return ort;
 }
@@ -9012,6 +9014,7 @@ try{HLS_LOAD_CFG.maxBufferLength=120;HLS_LOAD_CFG.maxMaxBufferLength=300;}catch(
 })();
 </script>
 <script src="gesture.js"></script>
+<script src="adbreaks.js"></script>
 <script>
 /* 把网页存进手机，见 sw.js */
 if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});

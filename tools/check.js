@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webm': 'video/webm', '.css': 'text/css', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webm': 'video/webm', '.css': 'text/css', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 
 function expect(name, got, want) {
   if (got !== want) throw new Error(`${name}：应该是 ${want}，实际是 ${got}`);
@@ -124,6 +124,20 @@ function expect(name, got, want) {
     await page.evaluate(() => enterFsMode());
 
     expect('左侧滑动调亮度', await page.evaluate(() => /brightness\(0\.\d+\)/.test(videoEl.style.filter)), true);
+
+    expect('认出拼进去的广告', await page.evaluate(() => {
+      const make = groups => groups.flatMap(([name, from, n], cc) => Array.from({ length: n }, (_, i) =>
+        ({ cc, duration: 4, encrypted: false, url: 'https://a.com/x/' + name + String(from + i).padStart(6, '0') + '.ts' })));
+      const show = groups => findAds(make(groups)).map(a => a.first + '-' + a.last).join();
+      return [show([['film', 0, 200], ['zz', 1, 5], ['film', 200, 600]]), show([['film', 0, 200], ['film', 200, 5], ['film', 205, 600]])].join('|');
+    }), '200-204|');
+    expect('跳广告模型从自己仓库下载、能运行', await page.evaluate(async () => {
+      await admFetchIndex();
+      const id = admIndex.models.find(m => m.frontend).id;
+      await admDownload(id, 'fp32');
+      const session = await admLoadSession(id, 'fp32');
+      return admIndex._base + session.inputNames.length;
+    }), './6');
 
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
     await page.waitForTimeout(500);

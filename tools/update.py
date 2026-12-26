@@ -24,9 +24,10 @@ NEEDED = [
     'id="btnWatchTogether"', "webkitEnterFullscreen", "function mediaAudio(",
     "var _mediaAudio=", "fs-mode", "function applyFsLayout(){", "function clearFsLayout(){",
     'id="btnSpeed"', "vidSpeed=1", "speed-item",
+    "hlsInst=null", "function adShowUndo(from,to){", "adS.disabledEp",
 ]
-COPY_FILES = ["LICENSE", "models/digits.int8.json", "models/index.json", "status/status.json"]
-COPY_DIRS = ["legal"]
+COPY_FILES = ["LICENSE", "status/status.json"]
+COPY_DIRS = ["legal", "models"]
 
 # 原版从国外网站加载的零件，改成放在自己仓库里。版本号跟着原版走
 JSDELIVR = r"https://cdn\.jsdelivr\.net/npm/"
@@ -135,6 +136,20 @@ def localize(html):
             if re.fullmatch(r"(?i)licen[sc]e(\.\w+)?", name):
                 files[f"vendor/licenses/{package.split('/')[-1]}.txt"] = data
 
+    # 跳广告模型版的运行库（ONNX Runtime，MIT 许可）和模型：先用自己仓库里的，没有再去别处
+    base = JSDELIVR + r"onnxruntime-web@([\d.]+)/dist/"
+    found = re.findall('"' + base + r'ort\.min\.js"', html)
+    if len(found) != 1:
+        die("原版加载 onnxruntime-web 的写法变了")
+    ort = npm("onnxruntime-web", found[0])
+    files["vendor/ort/ort.min.js"] = ort["dist/ort.min.js"]
+    files["vendor/ort/ort-wasm.wasm"] = ort["dist/ort-wasm.wasm"]
+    files["vendor/licenses/onnxruntime-web.txt"] = (TOOLS / "onnxruntime-LICENSE.txt").read_bytes()
+    html = once(html, '"' + base + r'ort\.min\.js"', lambda m: '"vendor/ort/ort.min.js"', "ort")
+    html = once(html, 'wasmPaths="' + base + '"', lambda m: 'wasmPaths=new URL("vendor/ort/",document.baseURI).href', "ort wasm")
+    html = once(html, r"const AD_MODEL_BASES=\[\n", lambda m: m[0] + '  ["local","./"],\n', "模型列表地址")
+    html = once(html, r"const AD_DL_BASES=\[\n", lambda m: m[0] + '  ["local","./",""],\n', "模型下载地址")
+
     # 字体不影响使用，投屏脚本 iPhone 用不上：都改成不挡着网页打开
     html = once(html, r'<link rel="stylesheet" (href="' + JSDELIVR + r'misans-webfont@[^"]+")>',
                 lambda m: f'<link rel="stylesheet" {m[1]} media="print" onload="this.media=\'all\'">', "字体")
@@ -147,7 +162,7 @@ def localize(html):
 
 
 def service_worker():
-    files = ["./", "gesture.js", "icon-180.png", "icon-512.png", "models/digits.int8.json"]
+    files = ["./", "gesture.js", "adbreaks.js", "icon-180.png", "icon-512.png", "models/digits.int8.json"]
     files += sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "vendor").glob("*.*"))
     digest = hashlib.sha256((TOOLS / "sw.js").read_bytes())
     for name in files:
