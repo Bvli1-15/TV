@@ -99,10 +99,10 @@ function expect(name, got, want) {
       switchPage('home');
       return history.length + [...document.querySelectorAll('#pageHome > *')].filter(n => n.offsetParent).map(n => n.id).join();
     }), '0');
-    const paper = () => page.evaluate(() => [getComputedStyle(document.body).backgroundColor, [...document.querySelectorAll('meta[name="theme-color"]')].find(n => matchMedia(n.media).matches).content, document.querySelectorAll('meta[name*="status-bar"]').length].join(' '));
-    expect('浅色是白底，时间栏同色', await paper(), 'rgb(255, 255, 255) #FFFFFF 0');
+    const paper = () => page.evaluate(() => [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.body, '::before').backgroundColor === getComputedStyle(document.body).backgroundColor, [...document.querySelectorAll('meta[name="theme-color"]')].find(n => matchMedia(n.media).matches).content, document.querySelectorAll('meta[name*="status-bar"]').length].join(' '));
+    expect('浅色是白底，时间栏同色', await paper(), 'rgb(255, 255, 255) true #FFFFFF 0');
     await page.emulateMedia({ colorScheme: 'dark' });
-    expect('深色没变，时间栏同色', await paper(), 'rgb(21, 22, 25) #151619 0');
+    expect('深色没变，时间栏同色', await paper(), 'rgb(21, 22, 25) true #151619 0');
     await page.emulateMedia({ colorScheme: 'light' });
     expect('右上角只有收藏', await page.evaluate(() => !btnLang.offsetParent && !!btnFavTop.offsetParent), true);
     // 每个能看见的东西，字、底、边框都得是灰的（三个通道差不多）

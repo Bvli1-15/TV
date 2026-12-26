@@ -2,8 +2,6 @@
 /* 从主屏幕打开时，页面会铺到时间栏下面：把位置留出来，时间、灵动岛和电量才不会挡住东西 */
 body{padding-top:env(safe-area-inset-top,0px)}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--sf);z-index:250;pointer-events:none}
-/* 旧图标的时间固定是白字，白底上看不见，所以浅色时垫一条灰；重新添加过的图标没有这一条 */
-@media(prefers-color-scheme:light){body::before{background:#757575}}
 .player-overlay:not(.fs-mode),.fullpage-overlay,.wt-panel{padding-top:env(safe-area-inset-top,0px);box-sizing:border-box}
 /* 全屏时画面从时间栏下面开始（见下面的脚本），时间栏和画面外的地方都是黑的 */
 html.tv-fs,html.tv-fs body{background:#000}
@@ -41,11 +39,11 @@ html.tv-gap mdui-navigation-bar{height:58px}
 html.tv-gap body{padding-bottom:58px!important}
 html.tv-gap mdui-navigation-bar-item{padding-top:4px;padding-bottom:0}
 /* 首页背景（personal.js）：图画在最底下，上面的标题栏、内容、导航栏都透出来 */
-html.tv-has-bg.tv-home:not(.tv-fs):not(:has(body.player-open)){background:linear-gradient(rgba(222,223,226,.62),rgba(222,223,226,.34) 28%,rgba(222,223,226,.34) 70%,rgba(222,223,226,.66)) 0 0/100% var(--tv-h) no-repeat,var(--tv-pic) 50% 0/auto var(--tv-h) no-repeat,var(--sf)}
-html.tv-has-bg.tv-bg-dark.tv-home:not(.tv-fs):not(:has(body.player-open)){background:linear-gradient(rgba(18,19,22,.55),rgba(18,19,22,.26) 28%,rgba(18,19,22,.26) 70%,rgba(18,19,22,.6)) 0 0/100% var(--tv-h) no-repeat,var(--tv-pic) 50% 0/auto var(--tv-h) no-repeat,var(--sf)}
+html.tv-has-bg.tv-home:not(.tv-fs):not(:has(body.player-open)){background:linear-gradient(rgba(222,223,226,.62),rgba(222,223,226,.34) 28%,rgba(222,223,226,.34) 70%,rgba(222,223,226,.66)) 0 0/100% var(--tv-h) no-repeat,var(--tv-pic) 50% 0/auto var(--tv-h) no-repeat,#E4E5E7}
+html.tv-has-bg.tv-bg-dark.tv-home:not(.tv-fs):not(:has(body.player-open)){background:linear-gradient(rgba(18,19,22,.55),rgba(18,19,22,.26) 28%,rgba(18,19,22,.26) 70%,rgba(18,19,22,.6)) 0 0/100% var(--tv-h) no-repeat,var(--tv-pic) 50% 0/auto var(--tv-h) no-repeat,#1A1B1E}
 @media(orientation:landscape){html.tv-has-bg.tv-home{background-size:cover!important}}
 html.tv-has-bg.tv-home:not(.tv-fs) :is(body,.top-bar,mdui-navigation-bar){background:transparent!important;box-shadow:none}
-html.tv-has-bg.tv-home:not(.tv-fs) body::before{background:rgba(18,19,22,.62)}
+html.tv-has-bg.tv-home:not(.tv-fs) body::before{background:transparent}
 html.tv-has-bg.tv-home :is(#pageHome,.top-bar,mdui-navigation-bar){--on-sf:#121316;--on-sf-v:#2C2E32;--p:#1F2124;--mdui-color-on-surface-variant:44,46,50;--mdui-color-on-surface:18,19,22}
 html.tv-has-bg.tv-bg-dark.tv-home :is(#pageHome,.top-bar,mdui-navigation-bar){--on-sf:#F1F2F4;--on-sf-v:#D5D7DA;--p:#ECEDEF;--mdui-color-on-surface-variant:213,215,218;--mdui-color-on-surface:241,242,244}
 html.tv-has-bg.tv-home :is(#pageHome,.top-bar){color:var(--on-sf)}
@@ -86,18 +84,23 @@ try{HLS_LOAD_CFG.maxBufferLength=120;HLS_LOAD_CFG.maxMaxBufferLength=300;}catch(
   probe.style.cssText="position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none";
   document.body.appendChild(probe);
   var layout=applyFsLayout,clear=clearFsLayout;
-  /* 时间栏的颜色：全屏看片时黑，平时跟页面一样 */
+  /* 时间栏的字是黑是白，iPhone 看页面颜色自己定：全屏看片时黑底，首页有背景图时看图的明暗，平时跟页面一样 */
   var bars=[].slice.call(document.querySelectorAll('meta[name="theme-color"]')),plain=bars.map(function(n){return n.content;});
-  function tint(){bars.forEach(function(n,i){n.content=root.classList.contains("tv-fs")?"#000000":plain[i];});}
+  function tint(){
+    var on=function(c){return root.classList.contains(c);};
+    var now=on("tv-fs")?"#000000":on("tv-home")&&on("tv-has-bg")?(on("tv-bg-dark")?"#1A1B1E":"#E4E5E7"):"";
+    bars.forEach(function(n,i){var c=now||plain[i];if(n.content!==c)n.content=c;});
+  }
+  new MutationObserver(tint).observe(root,{attributes:true,attributeFilter:["class"]});
   applyFsLayout=function(){
     layout();
     if(!isFs)return;
-    root.classList.add("tv-fs");tint();
+    root.classList.add("tv-fs");
     var bar=innerHeight>innerWidth?probe.offsetHeight:0;
     playerOverlay.style.top=bar?"calc(50% + "+bar/2+"px)":"";
     if(bar)playerOverlay.style.width=(innerHeight-bar)+"px";
   };
-  clearFsLayout=function(){clear();playerOverlay.style.top="";root.classList.remove("tv-fs");tint();};
+  clearFsLayout=function(){clear();playerOverlay.style.top="";root.classList.remove("tv-fs");};
   function gap(){
     root.classList.toggle("tv-gap",innerHeight>innerWidth&&probe.offsetHeight>20&&innerHeight<screen.height-20);
   }
