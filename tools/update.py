@@ -46,11 +46,13 @@ LIBS = [
      '<script src="vendor/icons.js"></script>\n<script src="vendor/iconify-icon.min.js"></script>'),
 ]
 ICONS = ("@iconify-json/lucide", "1.2.169")
+# 左上角标题的字体：EB Garamond 最粗的一档（OFL 许可）
+TITLE_FONT = ("@fontsource/eb-garamond", "6.0.0", "files/eb-garamond-latin-800-normal.woff2")
 
 HEAD_META = """<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="TV">
+<meta name="apple-mobile-web-app-title" content="Evenings">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <style>
 /* iOS 26 的主屏幕网页会少算一截时间栏的高度，底下空一条；这样写能让它重新量一次 */
@@ -126,6 +128,8 @@ def localize(html):
 
     packages[ICONS] = npm(*ICONS)
     files["vendor/icons.js"] = pick_icons(html, json.loads(packages[ICONS]["icons.json"])).encode("utf8")
+    font = packages[TITLE_FONT[:2]] = npm(*TITLE_FONT[:2])
+    files["vendor/title-font.woff2"] = font[TITLE_FONT[2]]
     for (package, version), content in packages.items():
         for name, data in content.items():
             if re.fullmatch(r"(?i)licen[sc]e(\.\w+)?", name):

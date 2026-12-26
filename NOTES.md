@@ -14,7 +14,9 @@
 | 零件本地化：hls.js、mdui、iconify 和用到的 lucide 图标（ISC 许可）放进仓库，不从国外网站加载 | `tools/update.py` 里的 `LIBS`、`ICONS`，生成到 `vendor/` |
 | 存进手机：打开不等网络，有新版在后台下载，**下次打开才换上** | `tools/sw.js`，生成根目录的 `sw.js` |
 | 图标 | `icon-180.png`（主屏幕）、`icon-512.png` |
-| 改过的字 | `tools/texts.json` |
+| 改过的字（左上角标题 A Shelf of Evenings） | `tools/texts.json` |
+| 标题字体 EB Garamond 800（OFL 许可） | `tools/update.py` 里的 `TITLE_FONT`，样式在 `tools/add-before-body-end.html` |
+| 主屏幕图标下面的名字 Evenings、时间栏样式 | `tools/update.py` 里的 `HEAD_META`，改了要重新添加图标才生效 |
 
 ## 改东西的时候
 
