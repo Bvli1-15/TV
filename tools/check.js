@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// 用真浏览器模拟 iPhone，确认合并后的网页还能全屏、长按倍速、锁定和调亮度。
+// 用法：node tools/check.js（需要 playwright-core 和 Chrome）
+const { chromium } = require('playwright-core');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webm': 'video/webm' };
+
+function expect(name, got, want) {
+  if (got !== want) throw new Error(`${name}：应该是 ${want}，实际是 ${got}`);
+  console.log(`✓ ${name}`);
+}
+
+(async () => {
+  const server = http.createServer((req, res) => {
+    const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
+    if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+      res.writeHead(404).end();
+      return;
+    }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  }).listen(0, '127.0.0.1');
+  await new Promise(done => server.on('listening', done));
+
+  const browser = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=no-user-gesture-required'] });
+  try {
+    const context = await browser.newContext({
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Version/26.0 Mobile/15E148 Safari/604.1',
+      viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true, locale: 'zh-CN'
+    });
+    const page = await context.newPage();
+    // iPhone 没有网页元素全屏，只有系统播放器
+    await page.addInitScript(() => {
+      for (const k of ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen']) delete Element.prototype[k];
+      window.systemPlayer = 0;
+      HTMLVideoElement.prototype.webkitEnterFullscreen = () => { window.systemPlayer++; };
+      HTMLVideoElement.prototype.webkitExitFullscreen = () => {};
+    });
+    await page.goto(`http://127.0.0.1:${server.address().port}/index.html`, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(3000);
+    for (const text of ['同意并继续', '知道了']) {
+      await page.getByText(text).first().tap({ timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(1200);
+    }
+
+    await page.evaluate(async () => {
+      playerItem = { vod_name: '测试' };
+      playerOverlay.classList.add('active');
+      videoEl.src = URL.createObjectURL(await (await fetch('tools/test.webm')).blob());
+      videoEl.play();
+    });
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => {
+      document.getElementById('btnFullscreen').click();
+      // 还盖在画面上的弹窗，测试时直接拿掉
+      for (let i = 0; i < 6; i++) {
+        let n = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+        while (n && n.parentElement && n.parentElement !== document.body) n = n.parentElement;
+        if (n && n !== document.body && n !== document.documentElement && !n.contains(playerOverlay)) n.remove();
+      }
+    });
+    await page.waitForTimeout(2600);
+    expect('没有掉进系统播放器', await page.evaluate(() => window.systemPlayer), 0);
+    expect('画面铺满屏幕', await page.evaluate(() => {
+      const r = videoEl.getBoundingClientRect();
+      return [r.width, r.height].map(Math.round).join('x');
+    }), '430x932');
+
+    const cdp = await context.newCDPSession(page);
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const rate = () => page.evaluate(() => videoEl.playbackRate);
+    // 画面转了 90°：屏幕右边 = 画面上方
+    const hold = async slide => {
+      await touch('touchStart', 215, 850);
+      await page.waitForTimeout(3400);
+      for (let i = 1; i <= 8; i++) await touch('touchMove', 215 + slide * i / 8, 850);
+      await page.waitForTimeout(100);
+      const during = await rate();
+      await touch('touchEnd');
+      await page.waitForTimeout(300);
+      return `${during} → ${await rate()}`;
+    };
+    expect('长按 2 倍，松手恢复', await hold(0), '2 → 1');
+    expect('下滑锁定 2 倍', await hold(-80), '2 → 2');
+    expect('上滑锁定 3 倍', await hold(80), '3 → 3');
+    expect('再长按一次解锁', await hold(0), '2 → 1');
+
+    await touch('touchStart', 300, 90);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', 300 - i * 12, 90);
+    await touch('touchEnd');
+    expect('左侧滑动调亮度', await page.evaluate(() => /brightness\(0\.\d+\)/.test(videoEl.style.filter)), true);
+    console.log('全部通过');
+  } finally {
+    await browser.close();
+    server.close();
+  }
+})().catch(e => { console.error('检查没通过：' + e.message); process.exit(1); });
