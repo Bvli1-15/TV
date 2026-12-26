@@ -34,9 +34,6 @@
 /* 收藏了：白底黑心；没收藏：黑底白心 */
 .heart-btn.active{background:#F1F2F4;color:#18191C}
 .player-header .fav-btn.active{background:var(--p-c);color:var(--on-sf)}
-/* 海报也是黑白的；播放时的画面不受影响。想看彩色海报，删掉下面这一条 */
-.card-img img,.card-img-wrap img,.suggest-box img,mdui-avatar{filter:grayscale(1) contrast(.94) brightness(.97)}
-/* 浅色时海报淡一点，像褪了色的印刷品 */
-@media(prefers-color-scheme:light){.card-img img,.card-img-wrap img,.suggest-box img,mdui-avatar{filter:grayscale(1) contrast(.62) brightness(1.18)}}
+/* 封面保持原来的颜色，不加任何滤镜（用户要求） */
 /* 只有这一套颜色，选颜色的地方用不上了 */
 #themeOptions,.st-item:has(>#themeOptions){display:none!important}

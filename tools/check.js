@@ -104,6 +104,13 @@ function expect(name, got, want) {
     await page.emulateMedia({ colorScheme: 'dark' });
     expect('深色没变，时间栏同色', await paper(), 'rgb(21, 22, 25) true #151619 0');
     await page.emulateMedia({ colorScheme: 'light' });
+    expect('封面是原来的颜色', await page.evaluate(() => ['card-img', 'card-img-wrap'].map(c => {
+      const box = document.body.appendChild(document.createElement('div'));
+      box.className = c;
+      const f = getComputedStyle(box.appendChild(new Image())).filter;
+      box.remove();
+      return f;
+    }).join()), 'none,none');
     expect('右上角只有收藏', await page.evaluate(() => !btnLang.offsetParent && !!btnFavTop.offsetParent), true);
     // 每个能看见的东西，字、底、边框都得是灰的（三个通道差不多）
     const colours = () => page.evaluate(() => {
