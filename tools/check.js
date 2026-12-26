@@ -56,6 +56,17 @@ function expect(name, got, want) {
     }
 
     expect('标题和字体', await page.evaluate(() => [topTitle.textContent, document.fonts.check('900 27px "Title"'), topTitle.scrollWidth <= topTitle.clientWidth].join()), 'A Shelf of Evenings,true,true');
+    expect('首页只有历史记录', await page.evaluate(() => {
+      const keep = history;
+      history = [{ vod_id: 1, vod_name: '测试', vod_pic: '', _source: 'x' }];
+      favorites.push({ vod_id: 2, vod_name: '收藏', vod_pic: '', _source: 'x' });
+      renderHome();
+      const seen = [...document.querySelectorAll('#pageHome > *')].filter(n => n.offsetParent).map(n => n.id).join();
+      history = keep;
+      favorites.pop();
+      renderHome();
+      return seen;
+    }), 'historySection');
     expect('加大缓冲', await page.evaluate(() => HLS_LOAD_CFG.maxBufferLength), 120);
     await page.evaluate(async () => {
       playerItem = { vod_name: '测试' };

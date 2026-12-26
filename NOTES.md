@@ -15,6 +15,7 @@
 | 存进手机：打开不等网络，有新版在后台下载，**下次打开才换上** | `tools/sw.js`，生成根目录的 `sw.js` |
 | 跳广告：看播放列表，认出硬拼进去的广告段，放到就跳过（有“撤销”）。拿不准就不跳。归“自动跳过广告”开关管 | `adbreaks.js`，开头 `RULE` 是判断标准 |
 | 跳广告的模型和运行库也存了一份，原项目没了也能下 | `models/`、`vendor/ort/` |
+| 首页只留历史记录（热门推荐、为你推荐、收藏都不显示） | `tools/update.py` 里改两处，`tools/add-before-body-end.html` 里藏掉 |
 | 图标 | `icon-180.png`（主屏幕）、`icon-512.png` |
 | 改过的字（左上角标题 A Shelf of Evenings） | `tools/texts.json` |
 | 标题字体 Inter 900（OFL 许可） | `tools/update.py` 里的 `TITLE_FONT`，样式在 `tools/add-before-body-end.html` |

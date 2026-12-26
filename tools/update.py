@@ -186,6 +186,10 @@ def build(html):
     html = once(html, r'\n( *)<a class="st-item" href="https://github\.com/silverbullet-liang/tvbox-web"',
                 lambda m: "\n" + m[1] + SOURCE_LINK + m[0], "源码链接")
 
+    # 首页只留历史记录：不去取推荐，收藏从右上角的心进
+    html = once(html, r"async function loadHomeFeed\(force\)\{", lambda m: m[0] + "return;", "首页推荐")
+    html = once(html, r"if\(!hasHistory&&!hasFav\)\{", lambda m: "if(!hasHistory){", "首页空白提示")
+
     for old, new in json.loads((TOOLS / "texts.json").read_text("utf8")):
         if old in html:
             html = html.replace(old, new)
