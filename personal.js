@@ -154,13 +154,13 @@
   /* ---------- 设置里的两排图 ---------- */
   const section = document.getElementById('uiFontOptions').closest('.st-card');
   const rows = {
-    icon: { name: '桌面图标', mark: 'app-window', note: '换过的都在这里，长按删除', none: 'icon-180.png' },
-    bg: { name: '首页背景', mark: 'image', note: '换过的都在这里，长按删除', none: '' }
+    icon: { name: '桌面图标', mark: 'app-window', none: 'icon-180.png' },
+    bg: { name: '首页背景', mark: 'image', none: '' }
   };
   for (const kind in rows) {
     const r = rows[kind], box = document.createElement('div');
     box.className = 'st-item tv-pics';
-    box.innerHTML = `<div class="left"><iconify-icon icon="lucide:${r.mark}"></iconify-icon><div><div class="t">${r.name}</div><div class="s">${r.note}</div></div></div><div class="tv-row" id="tv-${kind}"></div><input type="file" accept="image/*" hidden>`;
+    box.innerHTML = `<div class="left"><iconify-icon icon="lucide:${r.mark}"></iconify-icon><div><div class="t">${r.name}</div></div></div><div class="tv-row" id="tv-${kind}"></div><input type="file" accept="image/*" hidden>`;
     section.prepend(box);
     r.row = box.querySelector('.tv-row');
     r.input = box.querySelector('input');
