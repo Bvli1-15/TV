@@ -34,6 +34,7 @@ function expect(name, got, want) {
       viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true, locale: 'zh-CN'
     });
     const page = await context.newPage();
+    const cdp0 = await context.newCDPSession(page);
     // 全程断开外部网站：网页自己必须能打开、能用
     await context.route(u => u.hostname !== '127.0.0.1', route => route.abort());
     // iPhone 没有网页元素全屏，只有系统播放器
@@ -67,6 +68,16 @@ function expect(name, got, want) {
       renderHome();
       return seen;
     }), 'historySection');
+    await cdp0.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } });
+    for (const [name, box] of [['search', '#pageSearch .search-bar'], ['settings', '#pageSettings .search-bar']]) {
+      expect(`${name} 页紧挨着标题`, await page.evaluate(([n, sel]) => {
+        contentArea.scrollTo({ top: 200, behavior: 'instant' });
+        switchPage(n);
+        return Math.abs(document.querySelector(sel).getBoundingClientRect().top - contentArea.getBoundingClientRect().top) <= 16;
+      }, [name, box]), true);
+    }
+    await page.evaluate(() => switchPage('home'));
+    await cdp0.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
     expect('加大缓冲', await page.evaluate(() => HLS_LOAD_CFG.maxBufferLength), 120);
     await page.evaluate(async () => {
       playerItem = { vod_name: '测试' };
