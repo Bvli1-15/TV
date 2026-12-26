@@ -192,6 +192,8 @@ def build(html):
     html = once(html, r"async function loadHomeFeed\(force\)\{", lambda m: m[0] + "return;", "首页推荐")
     html = once(html, r"if\(!hasHistory&&!hasFav\)\{", lambda m: "if(!hasHistory){", "首页空白提示")
 
+    html = once(html, r"const HOME_PREVIEW_COUNT=\d+;", lambda m: "const HOME_PREVIEW_COUNT=60;", "首页显示多少部")
+
     for old, new in json.loads((TOOLS / "texts.json").read_text("utf8")):
         if old in html:
             html = html.replace(old, new)

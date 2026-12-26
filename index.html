@@ -1769,7 +1769,7 @@ const THEMES={
   blue:{light:{p:"#1565C0",onP:"#fff",pC:"#E3F2FD",onPC:"#0D47A1",s:"#0277BD",onS:"#fff",sC:"#E1F5FE",onSC:"#01579B",t:"#00838F",tC:"#E0F7FA"},dark:{p:"#90CAF9",onP:"#0D47A1",pC:"#1565C0",onPC:"#E3F2FD",s:"#81D4FA",onS:"#01579B",sC:"#0277BD",onSC:"#E1F5FE",t:"#80DEEA",tC:"#00838F"}}
 };
 const HIST_LIMIT_DEFAULT=50;
-const HOME_PREVIEW_COUNT=10;
+const HOME_PREVIEW_COUNT=60;
 const DEFAULT_PLAYER_SETTINGS={playMode:"loop",rememberPos:true,longPressSpeed:true,autoFs:false,gesture:true,skipStart:0,skipEnd:0,defSpeed:1,defRatio:"auto",defQuality:"auto",maxBitrate:0,defEngine:"builtin",defDecode:"auto",adSkip:true,homeRec:true,homeSrc:"douban",corsMode:"auto",corsProxy:""};
 let sources=[],favorites=[],history=[],currentPage="home",currentTheme="purple";
 let srcStatus={};let srcSSL={};   // srcSSL: 来自 status.json 的证书检测结果
@@ -8987,6 +8987,10 @@ html.tv-fs mdui-navigation-bar,html.tv-fs .bottom-nav{display:none!important}
 #btnTop::part(label){display:none}
 /* 右上角只留收藏，切换语言去“外观与语言” */
 mdui-tooltip:has(#btnLang),#btnLang{display:none}
+/* 历史记录铺开，一排三部 */
+#historyList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;overflow:visible}
+#historyList>*{width:auto;min-width:0}
+@media(min-width:600px){#historyList{grid-template-columns:repeat(5,minmax(0,1fr))}}
 /* 首页只留历史记录；设置里管推荐的那一块也用不上了 */
 #homeBannerSection,#homeRecSection,#favHomeSection,#preloadSection,#preloadSection+mdui-divider{display:none!important}
 /* 底下多出一条空白的时候（iOS 26 的毛病，见 NOTES.md），导航栏收矮一点，免得叠在一起太宽 */

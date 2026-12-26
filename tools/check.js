@@ -63,11 +63,19 @@ function expect(name, got, want) {
       favorites.push({ vod_id: 2, vod_name: '收藏', vod_pic: '', _source: 'x' });
       renderHome();
       const seen = [...document.querySelectorAll('#pageHome > *')].filter(n => n.offsetParent).map(n => n.id).join();
+      history = Array.from({ length: 14 }, (_, i) => ({ vod_id: i + 1, vod_name: '很长很长的片名测试' + i, vod_pic: '', _source: 'x' }));
+      renderHome();
+      const rows = {};
+      for (const n of historyList.children) {
+        const top = Math.round(n.getBoundingClientRect().top);
+        rows[top] = (rows[top] || 0) + 1;
+      }
+      const wide = historyList.scrollWidth > historyList.clientWidth;
       history = keep;
       favorites.pop();
       renderHome();
-      return seen;
-    }), 'historySection');
+      return seen + ' ' + Object.values(rows).join('') + wide;
+    }), 'historySection 33332false');
     await cdp0.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } });
     for (const [name, box] of [['search', '#pageSearch .search-bar'], ['settings', '#pageSettings .search-bar']]) {
       expect(`${name} 页紧挨着标题`, await page.evaluate(([n, sel]) => {
