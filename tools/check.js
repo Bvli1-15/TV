@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webm': 'video/webm' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webm': 'video/webm', '.css': 'text/css' };
 
 function expect(name, got, want) {
   if (got !== want) throw new Error(`${name}：应该是 ${want}，实际是 ${got}`);
@@ -16,7 +16,8 @@ function expect(name, got, want) {
 
 (async () => {
   const server = http.createServer((req, res) => {
-    const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
+    let file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
+    if (file === ROOT + path.sep) file += 'index.html';
     if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       res.writeHead(404).end();
       return;
@@ -33,6 +34,8 @@ function expect(name, got, want) {
       viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true, locale: 'zh-CN'
     });
     const page = await context.newPage();
+    // 全程断开外部网站：网页自己必须能打开、能用
+    await context.route(u => u.hostname !== '127.0.0.1', route => route.abort());
     // iPhone 没有网页元素全屏，只有系统播放器
     await page.addInitScript(() => {
       for (const k of ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen']) delete Element.prototype[k];
@@ -42,6 +45,11 @@ function expect(name, got, want) {
     });
     await page.goto(`http://127.0.0.1:${server.address().port}/index.html`, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(3000);
+    expect('零件都在本地', await page.evaluate(() =>
+      [typeof Hls, !!customElements.get('mdui-button'), !!customElements.get('iconify-icon')].join()), 'function,true,true');
+    expect('图标都画出来了', await page.evaluate(() => [...document.querySelectorAll('iconify-icon')]
+      .filter(i => i.offsetParent && i.getAttribute('icon') && !i.shadowRoot.querySelector('svg,span'))
+      .map(i => i.getAttribute('icon')).join()), '');
     for (const text of ['同意并继续', '知道了']) {
       await page.getByText(text).first().tap({ timeout: 5000 }).catch(() => {});
       await page.waitForTimeout(1200);
@@ -94,9 +102,20 @@ function expect(name, got, want) {
     for (let i = 1; i <= 8; i++) await touch('touchMove', 300 - i * 12, 90);
     await touch('touchEnd');
     expect('左侧滑动调亮度', await page.evaluate(() => /brightness\(0\.\d+\)/.test(videoEl.style.filter)), true);
+
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.waitForTimeout(500);
+    server.closeAllConnections();
+    await new Promise(done => server.close(done));
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
+    await page.waitForTimeout(1500);
+    expect('断网也能打开', await page.evaluate(() =>
+      [typeof Hls, !!customElements.get('mdui-button'), typeof enterFsMode, document.documentElement.hasAttribute('data-edge2x-on')].join()),
+      'function,true,function,true');
     console.log('全部通过');
   } finally {
     await browser.close();
     server.close();
+    server.closeAllConnections();
   }
 })().catch(e => { console.error('检查没通过：' + e.message); process.exit(1); });

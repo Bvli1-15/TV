@@ -11,18 +11,20 @@
 | 手势：两侧长按 3 秒 2 倍速，下滑锁 2 倍，上滑锁 3 倍，再长按一次解锁；左侧上下滑亮度，右侧上下滑音量 | `gesture.js`，开头有可调的数字 |
 | 主屏幕全屏、顶部时间栏留位 | `tools/add-before-body-end.html` 和 `tools/update.py` 里的 `HEAD_META` |
 | 缓冲：先存 120 秒（原版 40 秒），上限 300 秒 | `tools/add-before-body-end.html` |
+| 零件本地化：hls.js、mdui、iconify 和用到的 lucide 图标（ISC 许可）放进仓库，不从国外网站加载 | `tools/update.py` 里的 `LIBS`、`ICONS`，生成到 `vendor/` |
+| 存进手机：打开不等网络，有新版在后台下载，**下次打开才换上** | `tools/sw.js`，生成根目录的 `sw.js` |
 | 图标 | `icon-180.png`（主屏幕）、`icon-512.png` |
 | 改过的字 | `tools/texts.json` |
 
 ## 改东西的时候
 
-**不要直接改 `index.html`**，它每次更新都会从原版重新生成，直接改的会丢。
+**不要直接改 `index.html`、`sw.js` 和 `vendor/`**，它们每次更新都会重新生成，直接改的会丢。
 
 - 改字：在 `tools/texts.json` 里加一条 `["原来的字", "新的字"]`。全文替换，太短的字容易误伤，尽量写长一点。
 - 改手势：改 `gesture.js`。
 - 改样式：改 `tools/add-before-body-end.html`。
 
-改完 `tools/` 里的东西推上去，会自动重新生成、测试、上线。
+改完这些推上去，会自动重新生成、测试、上线。
 
 ## 自动更新
 
