@@ -129,6 +129,8 @@ def localize(html):
 
     packages[ICONS] = npm(*ICONS)
     files["vendor/icons.js"] = pick_icons(html, json.loads(packages[ICONS]["icons.json"])).encode("utf8")
+    files["vendor/palette.css"] = (TOOLS / "palette.css").read_bytes()
+    html = once(html, r"</head>", lambda m: '<link rel="stylesheet" href="vendor/palette.css">\n</head>', "网页开头")
     font = packages[TITLE_FONT[:2]] = npm(*TITLE_FONT[:2])
     files["vendor/title-font.woff2"] = font[TITLE_FONT[2]]
     for (package, version), content in packages.items():

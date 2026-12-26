@@ -82,6 +82,36 @@ function expect(name, got, want) {
       const a = btnTop.getBoundingClientRect(), b = btnTop.firstElementChild.getBoundingClientRect();
       return Math.hypot(b.x + b.width / 2 - a.x - a.width / 2, b.y + b.height / 2 - a.y - a.height / 2) < 1.5;
     }), true);
+    expect('右上角只有收藏', await page.evaluate(() => !btnLang.offsetParent && !!btnFavTop.offsetParent), true);
+    // 每个能看见的东西，字、底、边框都得是灰的（三个通道差不多）
+    const colours = () => page.evaluate(() => {
+      const found = new Set();
+      const look = (n, where) => {
+        const g = getComputedStyle(n), box = n.getBoundingClientRect();
+        if (!box.width || !box.height || n.type === 'range') return; // 滑块底下藏着的原生控件，看不见
+        for (const k of ['color', 'backgroundColor', 'borderTopColor', 'fill', 'stroke']) {
+          const m = (g[k] || '').match(/[\d.]+/g);
+          if (m && m.length >= 3 && m[3] !== '0' && Math.max(...m.slice(0, 3)) - Math.min(...m.slice(0, 3)) > 14) found.add(`${where}${n.tagName}.${n.className} ${k} ${g[k]}`);
+        }
+      };
+      const walk = (root, where) => root.querySelectorAll('*').forEach(n => {
+        look(n, where);
+        if (n.shadowRoot) walk(n.shadowRoot, where + n.tagName + '>');
+      });
+      walk(document.body, '');
+      return [...found].slice(0, 12).join(' | ');
+    });
+    for (const name of ['home', 'search', 'settings']) {
+      await page.evaluate(n => switchPage(n), name);
+      await page.waitForTimeout(400);
+      expect(`${name} 页只有黑白灰`, await colours(), '');
+    }
+    for (const title of await page.evaluate(() => [...document.querySelectorAll('.set-nav:not([data-dialog])')].filter(n => n.offsetParent).map(n => n.dataset.title))) {
+      await page.evaluate(n => document.querySelector(`.set-nav[data-title="${n}"]`).click(), title);
+      await page.waitForTimeout(300);
+      expect(`${title} 只有黑白灰`, await colours(), '');
+      await page.evaluate(() => closeSettingsDetail());
+    }
     await page.evaluate(() => switchPage('home'));
     await page.locator('#btnFavTop').tap();
     await page.waitForTimeout(500);
