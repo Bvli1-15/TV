@@ -1745,35 +1745,29 @@ html.embed-boot #playerOverlay .sub-layer{pointer-events:none}
  * ========================================================================== */
 /* ==================== 默认数据源清单 ==================== */
 const DEFAULT_SOURCES=[
-  /* 2026-12-01 逐个实测：前 15 条按关键词返回，默认启用 */
-  { key:"ffzy", cat:"general", name:"非凡资源", api:"https://api.ffzyapi.com/api.php/provide/vod/", type:1, enabled:true, search:true, cors:false },
-  { key:"hnzy", cat:"sport", name:"红牛资源", api:"https://www.hongniuzy2.com/api.php/provide/vod/", type:1, enabled:true, search:true, cors:false },
-  { key:"hhzy", cat:"short", name:"火狐资源", api:"https://hhzyapi.com/api.php/provide/vod/", type:1, enabled:false, search:true, cors:false },
-  { key:"wujin", cat:"general", name:"无尽资源", api:"https://api.wujinapi.com/api.php/provide/vod/", type:1, enabled:true, search:true, cors:false },
-  { key:"mdy", cat:"short", name:"魔都资源", api:"https://www.mdzyapi.com/api.php/provide/vod/", type:1, enabled:true, search:true, cors:false },
-  { key:"uku", cat:"short", name:"U酷资源", api:"https://api.ukuapi88.com/api.php/provide/vod/", type:1, enabled:true, search:true, cors:false },
-  { key:"zy360n", cat:"short", name:"360资源（新域）", api:"https://360zyzz.com/api.php/provide/vod/", type:1, enabled:true, search:true, cors:false },
-  { key:"zy360o", cat:"short", name:"360资源（老域）", api:"https://360zy.com/api.php/provide/vod/", type:1, enabled:true, search:true, cors:false },
-  /* 以下为公开清单中的接口，当前网络被拦截或未验证，默认关闭；可在设置里手动启用并检测 */
-  { key:"mdycj", cat:"short", name:"魔都采集", api:"https://caiji.moduapi.cc/api.php/provide/vod/", type:1, enabled:false, search:true, cors:false },
-  { key:"gszy", cat:"short", name:"光速资源", api:"https://api.guangsuapi.com/api.php/provide/vod/", type:1, enabled:false, search:true, cors:false },
-  { key:"lovedan", cat:"general", name:"爱剧资源", api:"https://www.lovedan.net/api.php/provide/vod/", type:1, enabled:true, search:true, cors:false },
-  { key:"jinying", cat:"general", name:"金鹰资源", api:"https://jyzyapi.com/api.php/provide/vod/", type:1, enabled:true, search:true, cors:false },
-  { key:"dyttcj", cat:"general", name:"电影天堂采集", api:"https://api.dyttcj.com/api.php/provide/vod/", type:1, enabled:true, search:true, cors:false },
-  { key:"huya", cat:"general", name:"虎牙资源", api:"https://www.huyaapi.com/api.php/provide/vod/", type:1, enabled:true, search:true, cors:false },
-  { key:"subo", cat:"general", name:"速播采集", api:"https://subocj.com/api.php/provide/vod/", type:1, enabled:true, search:true, cors:false },
-  { key:"muzi", cat:"general", name:"木子资源", api:"https://mujiziyuan00.com/api.php/provide/vod/", type:1, enabled:true, search:true, cors:false },
-  { key:"ffzytv", cat:"general", name:"非凡影视TV", api:"https://ffzy.tv/api.php/provide/vod/", type:1, enabled:true, search:true, cors:false },
-  { key:"bfzy2", cat:"general", name:"暴风备用线", api:"https://bfzy2.tv/api.php/provide/vod/", type:1, enabled:true, search:true, cors:false },
-  { key:"iqiyizy", cat:"general", name:"爱奇艺资源", api:"https://iqiyizyapi.com/api.php/provide/vod/", type:1, enabled:true, search:true, cors:false },
-  { key:"hongniuzy3", cat:"sport", name:"红牛资源（新域）", api:"https://www.hongniuzy3.com/api.php/provide/vod/", type:1, enabled:true, search:true, cors:false },
-  { key:"jinyingzy", cat:"general", name:"金鹰资源（新域）", api:"https://jinyingzy.com/api.php/provide/vod/", type:1, enabled:true, search:true, cors:false },
-  { key:"jacloud", cat:"general", name:"JAC资源", api:"http://154.219.117.232:9981/jacloudapi.php/provide/vod/", type:1, enabled:false, search:true, cors:false },
-  /* 豆瓣资源：仅作首页发现源。标签“首页”，只出现在开关与首页推荐源选择；不参与搜索，
-     点击其推荐片会带着片名跳到搜索页，由其它启用源去搜。
-     数据来自豆瓣 rexxar 的 movie_showing（正在上映）集合，用 JSONP 绕过跨域；
-     只取“正在上映”，不取 movie_soon（即将上映），文档见 docs/url-api-and-sources.md。 */
-  { key:"douban", cat:"home", homeOnly:true, name:"豆瓣资源", api:"https://m.douban.com/rexxar/api/v2/subject_collection/movie_showing/items", type:1, enabled:true, search:false, cors:false, jsonp:true },
+  {"key": "ffzy", "cat": "general", "name": "非凡资源", "api": "https://api.ffzyapi.com/api.php/provide/vod/", "type": 1, "enabled": true, "search": true, "cors": false},
+  {"key": "hnzy", "cat": "sport", "name": "红牛资源", "api": "https://www.hongniuzy2.com/api.php/provide/vod/", "type": 1, "enabled": true, "search": true, "cors": false},
+  {"key": "hhzy", "cat": "short", "name": "火狐资源", "api": "https://hhzyapi.com/api.php/provide/vod/", "type": 1, "enabled": false, "search": true, "cors": false},
+  {"key": "wujin", "cat": "general", "name": "无尽资源", "api": "https://api.wujinapi.com/api.php/provide/vod/", "type": 1, "enabled": true, "search": true, "cors": false},
+  {"key": "mdy", "cat": "short", "name": "魔都资源", "api": "https://www.mdzyapi.com/api.php/provide/vod/", "type": 1, "enabled": true, "search": true, "cors": false},
+  {"key": "uku", "cat": "short", "name": "U酷资源", "api": "https://api.ukuapi88.com/api.php/provide/vod/", "type": 1, "enabled": true, "search": true, "cors": false},
+  {"key": "zy360n", "cat": "short", "name": "360资源（新域）", "api": "https://360zyzz.com/api.php/provide/vod/", "type": 1, "enabled": true, "search": true, "cors": false},
+  {"key": "zy360o", "cat": "short", "name": "360资源（老域）", "api": "https://360zy.com/api.php/provide/vod/", "type": 1, "enabled": true, "search": true, "cors": false},
+  {"key": "mdycj", "cat": "short", "name": "魔都采集", "api": "https://caiji.moduapi.cc/api.php/provide/vod/", "type": 1, "enabled": false, "search": true, "cors": false},
+  {"key": "gszy", "cat": "short", "name": "光速资源", "api": "https://api.guangsuapi.com/api.php/provide/vod/", "type": 1, "enabled": false, "search": true, "cors": false},
+  {"key": "lovedan", "cat": "general", "name": "爱剧资源", "api": "https://www.lovedan.net/api.php/provide/vod/", "type": 1, "enabled": true, "search": true, "cors": false},
+  {"key": "jinying", "cat": "general", "name": "金鹰资源", "api": "https://jyzyapi.com/api.php/provide/vod/", "type": 1, "enabled": true, "search": true, "cors": false},
+  {"key": "dyttcj", "cat": "general", "name": "电影天堂采集", "api": "https://api.dyttcj.com/api.php/provide/vod/", "type": 1, "enabled": true, "search": true, "cors": false},
+  {"key": "huya", "cat": "general", "name": "虎牙资源", "api": "https://www.huyaapi.com/api.php/provide/vod/", "type": 1, "enabled": true, "search": true, "cors": false},
+  {"key": "subo", "cat": "general", "name": "速播采集", "api": "https://subocj.com/api.php/provide/vod/", "type": 1, "enabled": true, "search": true, "cors": false},
+  {"key": "muzi", "cat": "general", "name": "木子资源", "api": "https://mujiziyuan00.com/api.php/provide/vod/", "type": 1, "enabled": true, "search": true, "cors": false},
+  {"key": "ffzytv", "cat": "general", "name": "非凡影视TV", "api": "https://ffzy.tv/api.php/provide/vod/", "type": 1, "enabled": true, "search": true, "cors": false},
+  {"key": "bfzy2", "cat": "general", "name": "暴风备用线", "api": "https://bfzy2.tv/api.php/provide/vod/", "type": 1, "enabled": true, "search": true, "cors": false},
+  {"key": "iqiyizy", "cat": "general", "name": "爱奇艺资源", "api": "https://iqiyizyapi.com/api.php/provide/vod/", "type": 1, "enabled": true, "search": true, "cors": false},
+  {"key": "hongniuzy3", "cat": "sport", "name": "红牛资源（新域）", "api": "https://www.hongniuzy3.com/api.php/provide/vod/", "type": 1, "enabled": true, "search": true, "cors": false},
+  {"key": "jinyingzy", "cat": "general", "name": "金鹰资源（新域）", "api": "https://jinyingzy.com/api.php/provide/vod/", "type": 1, "enabled": true, "search": true, "cors": false},
+  {"key": "jacloud", "cat": "general", "name": "JAC资源", "api": "http://154.219.117.232:9981/jacloudapi.php/provide/vod/", "type": 1, "enabled": false, "search": true, "cors": false},
+  {"key": "douban", "cat": "home", "name": "豆瓣资源", "api": "https://m.douban.com/rexxar/api/v2/subject_collection/movie_showing/items", "type": 1, "enabled": true, "search": false, "cors": false, "homeOnly": true, "jsonp": true}
 ];
 const THEMES={
   purple:{light:{p:"#6750A4",onP:"#fff",pC:"#EADDFF",onPC:"#21005D",s:"#625B71",onS:"#fff",sC:"#E8DEF8",onSC:"#1D192B",t:"#7D5260",tC:"#FFD8E4"},dark:{p:"#D0BCFF",onP:"#381E72",pC:"#4F378B",onPC:"#EADDFF",s:"#CCC2DC",onS:"#332D41",sC:"#4A4458",onSC:"#E8DEF8",t:"#EFB8C8",tC:"#633B48"}},

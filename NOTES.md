@@ -27,23 +27,34 @@
 | 标题字体 Inter 900（OFL 许可） | `tools/update.py` 里的 `TITLE_FONT`，样式在 `tools/add-before-body-end.html` |
 | 主屏幕图标下面的名字 Evenings、时间栏跟页面同色（不写 status-bar-style，用 theme-color） | `tools/update.py` 里的 `HEAD_META`，改了要重新添加图标才生效 |
 
+## 已经定住
+
+用户要求（2026-12-27）：网页停在原项目 v3.5.5 这一版，**不跟原项目的界面和功能更新**，每天只同步片源名单。
+
+- 定住的那份原版：`tools/original/index.html`。片源名单单独放在 `tools/original/sources.json`。
+- `models/`、`legal/`、`LICENSE` 也停在同一版。
+
 ## 改东西的时候
 
-**不要直接改 `index.html`、`sw.js` 和 `vendor/`**，它们每次更新都会重新生成，直接改的会丢。
+**不要直接改 `index.html`、`sw.js` 和 `vendor/`**，它们是生成的，直接改的会丢。也不要改 `tools/original/index.html`。
 
 - 改字：在 `tools/texts.json` 里加一条 `["原来的字", "新的字"]`。全文替换，太短的字容易误伤，尽量写长一点。
 - 改手势：改 `gesture.js`。
 - 改样式：改 `tools/add-before-body-end.html`。
 
-改完这些推上去，会自动重新生成、测试、上线。
+改完跑 `python3 tools/update.py` 重新生成，再跑 `node tools/check.js`。推上去以后也会自动重新生成、测试、上线。用户的手机要重开两次才换上新版。
 
-## 自动更新
+## 每天同步片源
 
-`.github/workflows/update.yml` 每天北京时间 05:17 左右运行：拿原项目最新版 → `tools/update.py` 加上改动 → `tools/check.js` 用浏览器测 → 上线。中间任何一步失败，线上保持旧版。
+`.github/workflows/update.yml` 每天北京时间 05:17 左右运行：`tools/sources.py` 从原项目拿片源名单和检测结果 → 有变化就重新生成 → `tools/check.js` 用浏览器测 → 上线。
 
-- 手动更新：仓库的 Actions → 自动更新 → Run workflow。
+- 名单只当数据读，逐条核对格式；能搜的少于 5 个、格式变了、原项目没了，都保留旧名单，只在运行记录里留一条提醒。
+- 手动同步：仓库的 Actions → 每天同步片源 → Run workflow。
 - 连续 60 天没有改动，GitHub 会停掉定时任务，到同一个页面重新开启。
-- 更新后有问题：退回上一个提交，再看是哪一步要改。
+
+## 想换成原项目的新版时
+
+只有用户明确说要才做：`git clone` 原项目 → `python3 tools/update.py <原项目目录>`。它会换掉定住的那份，再加上所有改动；对不上就停下，旧的不动。只想要某一个功能或修复，就单独搬过来，不用整个换。
 
 ## 已知限制
 

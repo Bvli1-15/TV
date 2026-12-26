@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""把原项目的新版合并进来：python3 tools/update.py <原项目目录>
+"""重新生成网页。
 
-每次都从原版重新加上我们的改动。任何一步对不上就报错退出，仓库里的旧版保持不动。
+python3 tools/update.py                  平时用：从定住的原版（tools/original/）加上我们的改动
+python3 tools/update.py <原项目目录>      想换成原项目新版时才用：换掉定住的那份，再重新生成
+
+任何一步对不上就报错退出，旧的保持不动。
 """
 import hashlib
 import io
@@ -14,8 +17,11 @@ import tarfile
 import urllib.request
 from pathlib import Path
 
+import sources
+
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = ROOT / "tools"
+ORIGINAL = TOOLS / "original" / "index.html"
 ORIGIN = "https://github.com/silverbullet-liang/tvbox-web"
 
 # 手势依赖原网页里的这些东西，少一个就说明原版结构变了
@@ -223,21 +229,29 @@ def build(html):
 
 
 def main():
-    if len(sys.argv) != 2:
-        die("用法 python3 tools/update.py <原项目目录>")
-    src = Path(sys.argv[1])
-    html, files = build((src / "index.html").read_text("utf8"))
-    for name in COPY_FILES + COPY_DIRS:
+    if len(sys.argv) > 2:
+        die("用法 python3 tools/update.py [原项目目录]")
+    src = Path(sys.argv[1]) if len(sys.argv) == 2 else None
+    original = (src / "index.html" if src else ORIGINAL).read_text("utf8")
+    try:
+        names = sources.read(original) if src else json.loads(sources.LIST.read_text("utf8"))
+        html, files = build(sources.put(original, names))
+    except ValueError as error:
+        die(str(error))
+    for name in COPY_FILES + COPY_DIRS if src else []:
         if not (src / name).exists():
             die(f"原项目里找不到 {name}")
 
     # 全部检查通过后才开始写文件
-    for name in COPY_FILES:
-        (ROOT / name).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src / name, ROOT / name)
-    for name in COPY_DIRS:
-        shutil.rmtree(ROOT / name, ignore_errors=True)
-        shutil.copytree(src / name, ROOT / name)
+    if src:
+        ORIGINAL.write_text(original, "utf8")
+        sources.save(names)
+        for name in COPY_FILES:
+            (ROOT / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src / name, ROOT / name)
+        for name in COPY_DIRS:
+            shutil.rmtree(ROOT / name, ignore_errors=True)
+            shutil.copytree(src / name, ROOT / name)
     shutil.rmtree(ROOT / "vendor", ignore_errors=True)
     for name, data in files.items():
         (ROOT / name).parent.mkdir(parents=True, exist_ok=True)

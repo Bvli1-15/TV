@@ -1,5 +1,7 @@
-name: 自动更新
+name: 每天同步片源
 
+# 网页已经定住（tools/original/），不跟原项目的界面和功能变。
+# 每天只同步片源名单和检测结果；推了自己的改动时，重新生成并测试。
 on:
   schedule:
     - cron: '17 21 * * *' # 北京时间每天 05:17
@@ -21,11 +23,19 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: 拿原项目的最新版
-        run: git clone --quiet --depth 1 https://github.com/silverbullet-liang/tvbox-web.git "$RUNNER_TEMP/upstream"
+      # 原项目哪天没了，这一步只提醒，不报错，继续用现有的名单
+      - name: 同步片源名单
+        run: |
+          git clone --quiet --depth 1 https://github.com/silverbullet-liang/tvbox-web.git "$RUNNER_TEMP/upstream" ||
+            echo "::warning::拿不到原项目，继续用现有的片源名单"
+          python3 tools/sources.py "$RUNNER_TEMP/upstream"
 
-      - name: 合并
-        run: python3 tools/update.py "$RUNNER_TEMP/upstream"
+      # 名单没变就不用重新生成
+      - name: 重新生成网页
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != schedule ] || ! git diff --quiet -- tools; then
+            python3 tools/update.py
+          fi
 
       - name: 看看有没有变化
         id: diff
@@ -38,7 +48,6 @@ jobs:
             echo "changed=yes" >> "$GITHUB_OUTPUT"
           fi
 
-      # 没有新版时也跑一遍手动触发的检查，平时有变化才跑
       - name: 用浏览器测一遍
         if: steps.diff.outputs.changed == 'yes' || github.event_name != 'schedule'
         run: |
@@ -51,6 +60,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git -c user.name=TV -c user.email=tv@localhost commit --quiet -m "跟随原项目更新 $(git -C "$RUNNER_TEMP/upstream" log -1 --format=%cs)"
+          git -c user.name=TV -c user.email=tv@localhost commit --quiet -m "同步片源 $(TZ=Asia/Shanghai date +%F)"
           git push
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
