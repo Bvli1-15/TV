@@ -10,6 +10,7 @@
 |---|---|
 | 手势：两侧长按 3 秒 2 倍速，下滑锁 2 倍，上滑锁 3 倍，再长按一次解锁；左侧上下滑亮度，右侧上下滑音量 | `gesture.js`，开头有可调的数字 |
 | 主屏幕全屏、顶部时间栏留位 | `tools/add-before-body-end.html` 和 `tools/update.py` 里的 `HEAD_META` |
+| 缓冲：先存 120 秒（原版 40 秒），上限 300 秒 | `tools/add-before-body-end.html` |
 | 图标 | `icon-180.png`（主屏幕）、`icon-512.png` |
 | 改过的字 | `tools/texts.json` |
 

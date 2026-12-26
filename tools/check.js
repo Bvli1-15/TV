@@ -47,6 +47,7 @@ function expect(name, got, want) {
       await page.waitForTimeout(1200);
     }
 
+    expect('加大缓冲', await page.evaluate(() => HLS_LOAD_CFG.maxBufferLength), 120);
     await page.evaluate(async () => {
       playerItem = { vod_name: '测试' };
       playerOverlay.classList.add('active');

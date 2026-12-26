@@ -12,4 +12,8 @@ html.embed-boot body{padding-top:0}
 html.embed-boot body::before{display:none}
 </style>
 <script>document.getElementById("forkSource").href="https://github.com/"+location.hostname.split(".")[0]+location.pathname.replace(/[^/]*$/,"");</script>
+<script>
+/* 多存一些再播：线路忽快忽慢、或者 2 倍 3 倍速时，40 秒的缓冲很快就见底 */
+try{HLS_LOAD_CFG.maxBufferLength=120;HLS_LOAD_CFG.maxMaxBufferLength=300;}catch(e){}
+</script>
 <script src="gesture.js"></script>
