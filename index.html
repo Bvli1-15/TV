@@ -30,6 +30,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Evenings">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<script>
+/* 换桌面图标：图放在网址 # 后面带过来，要赶在 Safari 读图标之前换上（见 personal.js） */
+(function(){var m=/[#&]icon=([\w-]+)/.exec(location.hash);if(m)document.querySelector('link[rel="apple-touch-icon"]').href="data:image/jpeg;base64,"+m[1].replace(/-/g,"+").replace(/_/g,"/");})();
+</script>
 <style>
 /* iOS 26 的主屏幕网页会少算一截时间栏的高度，底下空一条；这样写能让它重新量一次 */
 @media (display-mode:standalone){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}}
@@ -8980,7 +8984,11 @@ html.tv-fs mdui-navigation-bar,html.tv-fs .bottom-nav{display:none!important}
 .top-bar .title{font:900 27px/1.1 "Title",-apple-system,sans-serif;letter-spacing:-.04em;white-space:nowrap}
 /* 搜索时的提示竖着排，搜索框里不要那条横线 */
 .empty{flex-direction:column;align-items:center}
-.search-field mdui-text-field::part(container){box-shadow:none;background:transparent}
+.search-field{height:44px;padding:0 14px!important;box-sizing:border-box}
+.search-field mdui-text-field{height:44px}
+.search-field mdui-text-field::part(container){box-shadow:none;background:transparent;height:44px;min-height:0;padding:0}
+#setSearch{height:44px}
+#setSearch::part(container){height:44px;min-height:0;padding:0 16px;border-radius:999px;box-shadow:none;background:var(--sf-v)}
 .set-nav[data-title="首页与预加载"]{display:none}
 /* 回顶部的箭头放在按钮正中 */
 #btnTop::part(button){padding:0;width:100%;display:flex;align-items:center;justify-content:center}
@@ -8991,12 +8999,45 @@ mdui-tooltip:has(#btnLang),#btnLang{display:none}
 #historyList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;overflow:visible}
 #historyList>*{width:auto;min-width:0}
 @media(min-width:600px){#historyList{grid-template-columns:repeat(5,minmax(0,1fr))}}
+/* 首页没有记录时就空着 */
+#homeEmpty{display:none!important}
 /* 首页只留历史记录；设置里管推荐的那一块也用不上了 */
 #homeBannerSection,#homeRecSection,#favHomeSection,#preloadSection,#preloadSection+mdui-divider{display:none!important}
 /* 底下多出一条空白的时候（iOS 26 的毛病，见 NOTES.md），导航栏收矮一点，免得叠在一起太宽 */
 html.tv-gap mdui-navigation-bar{height:58px}
 html.tv-gap body{padding-bottom:58px!important}
 html.tv-gap mdui-navigation-bar-item{padding-top:4px;padding-bottom:0}
+/* 首页背景（personal.js）：图画在最底下，上面的标题栏、内容、导航栏都透出来 */
+html.tv-has-bg.tv-home:not(.tv-fs):not(:has(body.player-open)){background:linear-gradient(rgba(222,223,226,.62),rgba(222,223,226,.34) 28%,rgba(222,223,226,.34) 70%,rgba(222,223,226,.66)) 0 0/100% var(--tv-h) no-repeat,var(--tv-pic) 50% 0/auto var(--tv-h) no-repeat,var(--sf)}
+html.tv-has-bg.tv-bg-dark.tv-home:not(.tv-fs):not(:has(body.player-open)){background:linear-gradient(rgba(18,19,22,.55),rgba(18,19,22,.26) 28%,rgba(18,19,22,.26) 70%,rgba(18,19,22,.6)) 0 0/100% var(--tv-h) no-repeat,var(--tv-pic) 50% 0/auto var(--tv-h) no-repeat,var(--sf)}
+@media(orientation:landscape){html.tv-has-bg.tv-home{background-size:cover!important}}
+html.tv-has-bg.tv-home:not(.tv-fs) :is(body,.top-bar,mdui-navigation-bar){background:transparent!important;box-shadow:none}
+html.tv-has-bg.tv-home:not(.tv-fs) body::before{background:rgba(18,19,22,.62)}
+html.tv-has-bg.tv-home :is(#pageHome,.top-bar,mdui-navigation-bar){--on-sf:#121316;--on-sf-v:#2C2E32;--p:#1F2124;--mdui-color-on-surface-variant:44,46,50;--mdui-color-on-surface:18,19,22}
+html.tv-has-bg.tv-bg-dark.tv-home :is(#pageHome,.top-bar,mdui-navigation-bar){--on-sf:#F1F2F4;--on-sf-v:#D5D7DA;--p:#ECEDEF;--mdui-color-on-surface-variant:213,215,218;--mdui-color-on-surface:241,242,244}
+html.tv-has-bg.tv-home :is(#pageHome,.top-bar){color:var(--on-sf)}
+html.tv-has-bg.tv-home #pageHome .card-img{--on-sf:#18191C;--on-sf-v:#414347}
+/* 设置里换图标和背景的两排图 */
+.st-item.tv-pics{flex-direction:column;align-items:stretch;gap:12px;overflow:hidden}
+.tv-row{display:flex;gap:12px;overflow-x:auto;margin:0 -18px;padding:3px 18px 5px;scrollbar-width:none}
+.tv-row::-webkit-scrollbar{display:none}
+.tv-tile{flex:none;width:60px;height:60px;border:0;padding:0;border-radius:14px;background:var(--sf-v) center/cover no-repeat;color:var(--on-sf-v);font-size:22px;display:flex;align-items:center;justify-content:center;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:pan-x pan-y}
+#tv-bg .tv-tile{height:112px;border-radius:11px}
+.tv-tile.add,#tv-bg .tv-tile:nth-child(2){background-color:transparent;box-shadow:inset 0 0 0 1.5px var(--ol)}
+.tv-tile.on{outline:2.5px solid var(--p);outline-offset:-.5px;box-shadow:inset 0 0 0 2px var(--sf)}
+.tv-panel{position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(18,19,22,.5)}
+.tv-panel.top{align-items:flex-start;padding-top:calc(48px + env(safe-area-inset-top,0px))}
+.tv-card{width:100%;max-width:340px;box-sizing:border-box;padding:26px 22px 16px;border-radius:24px;background:var(--sf);color:var(--on-sf);text-align:center}
+.tv-card img{width:84px;height:84px;border-radius:19px;object-fit:cover}
+.tv-card h3{margin:14px 0 10px;font-size:19px}
+.tv-card p,.tv-card ol{margin:0 0 12px;font-size:14px;line-height:1.65;text-align:left;color:var(--on-sf-v)}
+.tv-card ol{padding-left:20px}.tv-card li{margin-bottom:4px}
+.tv-card b{color:var(--on-sf)}
+.tv-go,.tv-copy{display:block;width:100%;box-sizing:border-box;border:0;font:inherit;font-size:15px;text-decoration:none}
+.tv-go{margin-top:16px;padding:13px;border-radius:999px;background:var(--p);color:var(--on-p);font-weight:600}
+.tv-go.wait{opacity:.5;pointer-events:none}
+.tv-copy{padding:11px 0;background:none;color:var(--on-sf-v);font-size:13px}
+.tv-copy[hidden]{display:none}
 html.embed-boot body{padding-top:0}
 html.embed-boot body::before{display:none}
 </style>
@@ -9038,6 +9079,7 @@ try{HLS_LOAD_CFG.maxBufferLength=120;HLS_LOAD_CFG.maxMaxBufferLength=300;}catch(
 </script>
 <script src="gesture.js"></script>
 <script src="adbreaks.js"></script>
+<script src="personal.js"></script>
 <script>
 /* 把网页存进手机，见 sw.js */
 if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});

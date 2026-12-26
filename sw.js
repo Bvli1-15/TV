@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // 由 tools/update.py 生成，不要直接改根目录的 sw.js，改 tools/sw.js
 // 把网页本身存在手机里：打开时直接用存好的，不等网络；有新版在后台整套下载，下次打开换上。
-const VERSION = '99aeef5687c0';
+const VERSION = '9d40dab2a129';
 const FILES = [
   "./",
   "gesture.js",
   "adbreaks.js",
+  "personal.js",
   "icon-180.png",
   "icon-512.png",
   "models/digits.int8.json",

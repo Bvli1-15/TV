@@ -24,6 +24,9 @@ NEEDED = [
     'id="btnWatchTogether"', "webkitEnterFullscreen", "function mediaAudio(",
     "var _mediaAudio=", "fs-mode", "function applyFsLayout(){", "function clearFsLayout(){", "function switchPage(page){", "function openAllFav(){", 'id="btnFavTop"', 'id="contentArea"',
     'id="btnSpeed"', "vidSpeed=1", "speed-item",
+    "function collectBackupPayload(", "function decryptBackup(", "function importAllData(",
+    "function collectProjectLocalStorage(", "function restoreLocalStorage(", "function gzipCompress(",
+    "function wtConfirm(", 'id="uiFontOptions"', 'id="pageHome"', "player-open",
     "hlsInst=null", "function adShowUndo(from,to){", "adS.disabledEp",
 ]
 COPY_FILES = ["LICENSE", "status/status.json"]
@@ -55,6 +58,10 @@ HEAD_META = """<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Evenings">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<script>
+/* 换桌面图标：图放在网址 # 后面带过来，要赶在 Safari 读图标之前换上（见 personal.js） */
+(function(){var m=/[#&]icon=([\\w-]+)/.exec(location.hash);if(m)document.querySelector('link[rel="apple-touch-icon"]').href="data:image/jpeg;base64,"+m[1].replace(/-/g,"+").replace(/_/g,"/");})();
+</script>
 <style>
 /* iOS 26 的主屏幕网页会少算一截时间栏的高度，底下空一条；这样写能让它重新量一次 */
 @media (display-mode:standalone){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}}
@@ -128,7 +135,7 @@ def localize(html):
         html = once(html, pattern, lambda m, t=tag: t, package)
 
     packages[ICONS] = npm(*ICONS)
-    files["vendor/icons.js"] = pick_icons(html, json.loads(packages[ICONS]["icons.json"])).encode("utf8")
+    files["vendor/icons.js"] = pick_icons(html + (ROOT / "personal.js").read_text("utf8"), json.loads(packages[ICONS]["icons.json"])).encode("utf8")
     files["vendor/palette.css"] = (TOOLS / "palette.css").read_bytes()
     html = once(html, r"</head>", lambda m: '<link rel="stylesheet" href="vendor/palette.css">\n</head>', "网页开头")
     font = packages[TITLE_FONT[:2]] = npm(*TITLE_FONT[:2])
@@ -164,7 +171,7 @@ def localize(html):
 
 
 def service_worker():
-    files = ["./", "gesture.js", "adbreaks.js", "icon-180.png", "icon-512.png", "models/digits.int8.json"]
+    files = ["./", "gesture.js", "adbreaks.js", "personal.js", "icon-180.png", "icon-512.png", "models/digits.int8.json"]
     files += sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "vendor").glob("*.*"))
     digest = hashlib.sha256((TOOLS / "sw.js").read_bytes())
     for name in files:

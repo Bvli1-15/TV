@@ -90,6 +90,15 @@ function expect(name, got, want) {
       const a = btnTop.getBoundingClientRect(), b = btnTop.firstElementChild.getBoundingClientRect();
       return Math.hypot(b.x + b.width / 2 - a.x - a.width / 2, b.y + b.height / 2 - a.y - a.height / 2) < 1.5;
     }), true);
+    expect('搜索框是扁的', await page.evaluate(() => [document.querySelector('.search-field'), setSearch].map(n => {
+      const page = n.closest('.page').id.slice(4).toLowerCase();
+      switchPage(page);
+      return n.offsetHeight;
+    }).join()), '44,44');
+    expect('首页没有记录时是空的', await page.evaluate(() => {
+      switchPage('home');
+      return history.length + [...document.querySelectorAll('#pageHome > *')].filter(n => n.offsetParent).map(n => n.id).join();
+    }), '0');
     expect('右上角只有收藏', await page.evaluate(() => !btnLang.offsetParent && !!btnFavTop.offsetParent), true);
     // 每个能看见的东西，字、底、边框都得是灰的（三个通道差不多）
     const colours = () => page.evaluate(() => {
@@ -128,6 +137,64 @@ function expect(name, got, want) {
       closeAllFav();
       return open;
     }), true);
+    // 换首页背景和桌面图标：存得住，长按能删，带得到新图标里
+    const HOME = page.url();
+    await page.evaluate(() => { history = [{ vod_id: 1, vod_name: '测试', vod_pic: '', _source: 'x' }]; saveHist(); localStorage.setItem('tvbox_no_welcome', '1'); });
+    const look = () => page.evaluate(() => { switchPage('settings'); document.querySelector('.set-nav[data-title="外观与语言"]').click(); });
+    await look();
+    const tiles = kind => page.locator(`#tv-${kind} .tv-tile`);
+    for (const file of ['icon-512.png', 'icon-180.png']) {
+      await page.locator('#tv-bg').locator('xpath=../input').setInputFiles(path.join(ROOT, file));
+      await page.waitForTimeout(900);
+    }
+    expect('首页背景换过的都留着', await tiles('bg').count(), 4);
+    expect('首页背景只在首页', await page.evaluate(() => ['home', 'search'].map(n => {
+      switchPage(n);
+      return getComputedStyle(document.documentElement).backgroundImage.includes('data:image/jpeg');
+    }).join()), 'true,false');
+    await look();
+    const first = await tiles('bg').nth(2).boundingBox();
+    await cdp0.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: first.x + 20, y: first.y + 20 }] });
+    await page.waitForTimeout(900);
+    await cdp0.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(500);
+    await page.getByText('删除', { exact: true }).last().tap();
+    await page.waitForTimeout(700);
+    expect('长按删除，正在用的删掉就没有背景', await page.evaluate(() => {
+      const left = document.querySelectorAll('#tv-bg .tv-tile').length;
+      return left + ',' + document.documentElement.classList.contains('tv-has-bg');
+    }), '3,false');
+    await page.locator('#tv-icon').locator('xpath=../input').setInputFiles(path.join(ROOT, 'icon-512.png'));
+    await page.waitForTimeout(1200);
+    const icon = await page.evaluate(() => {
+      const box = document.querySelector('.tv-panel');
+      const got = document.querySelector('link[rel="apple-touch-icon"]').href.slice(0, 23);
+      box.remove();
+      return got;
+    });
+    expect('在 Safari 里选图标直接换上', icon, 'data:image/jpeg;base64,');
+    // 假装是主屏幕网页，再拿它给的网址当作新图标打开
+    const app = async () => {
+      const c = await browser.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true, locale: 'zh-CN', serviceWorkers: 'block' });
+      await c.route(u => u.hostname !== '127.0.0.1', route => route.abort());
+      await c.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+      return c.newPage();
+    };
+    const old = await app();
+    await old.goto(HOME, { waitUntil: 'domcontentloaded' });
+    await old.waitForTimeout(2000);
+    await old.evaluate(() => { history = [{ vod_id: 1, vod_name: '测试', vod_pic: '', _source: 'x' }]; saveHist(); });
+    await old.locator('#tv-icon').locator('xpath=../input').setInputFiles(path.join(ROOT, 'icon-512.png'));
+    await old.waitForTimeout(1500);
+    const link = await old.evaluate(() => document.querySelector('.tv-go').href);
+    expect('打开 Safari 的网址', /^x-safari-http:.*#icon=[\w-]+&move=[\w-]+$/.test(link), true);
+    const fresh = await app();
+    await fresh.goto(link.replace('x-safari-', ''), { waitUntil: 'domcontentloaded' });
+    await fresh.waitForTimeout(4000);
+    expect('新图标里记录和图标都在', await fresh.evaluate(() => [history.length, document.querySelectorAll('#tv-icon .tv-tile').length, location.hash].join()), '1,3,');
+    await old.context().close();
+    await fresh.context().close();
+    await page.evaluate(() => { closeSettingsDetail(); switchPage('home'); });
     await cdp0.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
     expect('加大缓冲', await page.evaluate(() => HLS_LOAD_CFG.maxBufferLength), 120);
     await page.evaluate(async () => {
