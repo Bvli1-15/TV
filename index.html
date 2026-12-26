@@ -37,11 +37,15 @@
 (function(){var m=/[#&]icon=([\w-]+)/.exec(location.hash);if(m)document.querySelector('link[rel="apple-touch-icon"]').href="data:image/jpeg;base64,"+m[1].replace(/-/g,"+").replace(/_/g,"/");
 /* 从 …/index 打开是为了绕开 Safari 里存着的旧版；打开后换回正常网址，图标记住的才是它 */
 if(/\/index$/.test(location.pathname))history.replaceState(null,"",location.pathname.slice(0,-5)+location.search+location.hash);})();
+/* 首页有背景图时，图读出来之前先用它的颜色垫着，免得白一下 */
+(function(){try{var e=JSON.parse(localStorage.getItem("tv_edge")),r=document.documentElement;
+if(+localStorage.getItem("tv_bg")&&e){r.classList.add("tv-has-bg","tv-home");if(e.dark)r.classList.add("tv-bg-dark");r.dataset.head=e.head;r.style.setProperty("--tv-head",e.head);r.style.setProperty("--tv-foot",e.foot);}}catch(x){}})();
 </script>
 <style>
 /* iOS 26 的主屏幕网页，内容比屏幕矮就少给一截（正好是时间栏的高度），底下空一条，什么都画不上去。
-   把整页撑到和屏幕一样高，它才给足。原版锁死了整页滚动，锁着就撑不开，所以这里放开；撑开后没有多余的可滚 */
-@media (display-mode:standalone){html:not(.tv-short){min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)));overflow:hidden auto!important;overscroll-behavior:none}}
+   整页要比屏幕高出 1 点它才给足，刚好一样高没用（2026-12-27 在用户手机上录屏对出来的），撤掉又会缩回去。
+   所以一直撑着，见 add-before-body-end.html 里的 settle()。原版锁死了整页滚动，锁着撑不开，这里放开 */
+@media (display-mode:standalone){html:not(.tv-short){min-height:min(calc(100lvh + 1px),calc(100% + env(safe-area-inset-top,0px)*1.02));overflow:hidden auto!important;overscroll-behavior:none}}
 </style>
 <title>A Shelf of Evenings</title>
 <link rel="icon" type="image/png" href="icon-512.png">
@@ -9009,17 +9013,19 @@ mdui-tooltip:has(#btnLang),#btnLang{display:none}
 /* 首页只留历史记录；设置里管推荐的那一块也用不上了 */
 #homeBannerSection,#homeRecSection,#favHomeSection,#preloadSection,#preloadSection+mdui-divider{display:none!important}
 /* 底下多出一条空白的时候（iOS 26 的毛病，见 NOTES.md），导航栏收矮一点，免得叠在一起太宽 */
+html:not(.tv-wait) mdui-navigation-bar{transition:opacity .2s}
+html.tv-wait mdui-navigation-bar{opacity:0}
 html.tv-gap mdui-navigation-bar{height:58px}
 html.tv-gap body{padding-bottom:58px!important}
 html.tv-gap mdui-navigation-bar-item{padding-top:4px;padding-bottom:0}
 /* 首页背景（personal.js）：图画在最底下，上面的标题栏、内容、导航栏都透出来 */
-html.tv-has-bg{--tv-veil:linear-gradient(rgba(222,223,226,.62),rgba(222,223,226,.34) 28%,rgba(222,223,226,.34) 70%,rgba(222,223,226,.66));--tv-fade:linear-gradient(transparent,transparent)}
+html.tv-has-bg{--tv-pic:linear-gradient(transparent,transparent);--tv-h:100lvh;--tv-veil:linear-gradient(rgba(222,223,226,.62),rgba(222,223,226,.34) 28%,rgba(222,223,226,.34) 70%,rgba(222,223,226,.66));--tv-fade:linear-gradient(transparent,transparent)}
 html.tv-has-bg.tv-bg-dark{--tv-veil:linear-gradient(rgba(18,19,22,.55),rgba(18,19,22,.26) 28%,rgba(18,19,22,.26) 70%,rgba(18,19,22,.6))}
 /* 画不到的那一条只能填一种颜色，就让图慢慢过渡成那个颜色，不要一刀切断 */
 html.tv-has-bg.tv-gap{--tv-fade:linear-gradient(transparent calc(var(--tv-vh) - 210px),var(--tv-foot) calc(var(--tv-vh) - 12px))}
 html.tv-has-bg.tv-below{--tv-fade:linear-gradient(var(--tv-head),transparent 110px)}
-html.tv-has-bg.tv-home:not(.tv-fs):not(:has(body.player-open)){background:var(--tv-fade) 0 0/100% var(--tv-h) no-repeat,var(--tv-veil) 0 0/100% var(--tv-h) no-repeat,var(--tv-pic) 50% 0/auto var(--tv-h) no-repeat,var(--tv-head)}
-html.tv-has-bg.tv-gap.tv-home:not(.tv-fs):not(:has(body.player-open)){background-color:var(--tv-foot)}
+html.tv-has-bg.tv-home:not(.tv-fs):not(:has(body.player-open)){background:var(--tv-fade) 0 0/100% var(--tv-h) no-repeat,var(--tv-veil) 0 0/100% var(--tv-h) no-repeat,var(--tv-pic) 50% 0/auto var(--tv-h) no-repeat,var(--tv-foot)}
+html.tv-has-bg.tv-below.tv-home:not(.tv-fs):not(:has(body.player-open)){background-color:var(--tv-head)}
 @media(orientation:landscape){html.tv-has-bg.tv-home{background-size:cover!important}}
 html.tv-has-bg.tv-home:not(.tv-fs) :is(body,.top-bar,mdui-navigation-bar){background:transparent!important;box-shadow:none}
 html.tv-has-bg.tv-home:not(.tv-fs) body::before{background:transparent}
@@ -9080,25 +9086,42 @@ try{HLS_LOAD_CFG.maxBufferLength=120;HLS_LOAD_CFG.maxMaxBufferLength=300;}catch(
     if(bar)playerOverlay.style.width=(innerHeight-bar)+"px";
   };
   clearFsLayout=function(){clear();playerOverlay.style.top="";root.classList.remove("tv-fs");};
-  /* tv-gap：旧图标，底下有一条画不到；tv-below：重新添加过的图标，页面从时间栏下面开始 */
+  /* tv-gap：旧图标，底下有一条画不到；tv-below：重新添加过的图标，页面从时间栏下面开始；tv-wait：高度还没定，先别露出导航栏 */
+  var app=navigator.standalone===true,born=Date.now(),tries=0,low=false;
+  try{low=localStorage.getItem("tv_low")==="1";}catch(e){} /* 记住这个图标是新加的那种，下次打开就不用等 */
+  function full(){return innerHeight<=innerWidth||innerHeight>=screen.height-20;}
   function gap(){
-    var tall=innerHeight>innerWidth,less=tall&&innerHeight<screen.height-20,bar=probe.offsetHeight>20;
-    root.classList.toggle("tv-gap",less&&bar);
-    root.classList.toggle("tv-below",less&&!bar&&navigator.standalone===true);
+    var bar=probe.offsetHeight>20,late=Date.now()-born>1000;
+    root.classList.toggle("tv-gap",!full()&&bar);
+    root.classList.toggle("tv-below",!full()&&!bar&&app&&late);
+    root.classList.toggle("tv-wait",app&&!full()&&!late&&!low);
+    if(!full()&&late&&low===bar)try{low=!bar;localStorage.setItem("tv_low",low?"1":"");}catch(e){}
     root.style.setProperty("--tv-vh",innerHeight+"px");
   }
+  /* 撑高整页。每次都看一眼：缩回去了就再撑，撑不动就算了，退回原样 */
+  function settle(){
+    var want=screen.height+1+"px";
+    if(!app||innerHeight<innerWidth||probe.offsetHeight<=20)root.style.minHeight="";
+    else if(full()){tries=0;root.classList.remove("tv-short");root.style.minHeight=want;}
+    else if(tries<10){
+      tries++;
+      if(root.style.minHeight!==want)root.style.minHeight=want;
+      else{root.style.minHeight="";requestAnimationFrame(function(){root.style.minHeight=want;requestAnimationFrame(gap);});}
+    }else{root.classList.add("tv-short");root.style.minHeight="";}
+    gap();
+  }
+  function again(){if(document.hidden)return;tries=0;root.classList.remove("tv-short");[0,60,150,300,600,1100].forEach(function(ms){setTimeout(settle,ms);});}
+  /* 多出来的那 1 点不让滚 */
+  addEventListener("scroll",function(){if(app&&scrollY)scrollTo(0,0);},{passive:true});
   /* 首页不放收藏了，右上角的心直接打开“全部收藏” */
   document.getElementById("btnFavTop").addEventListener("click",function(e){e.stopImmediatePropagation();openAllFav();},true);
   /* 换页时从头看起，不然会停在上一页滚到的地方 */
   var turn=switchPage;
   switchPage=function(page){turn(page);document.getElementById("contentArea").scrollTo({top:0,behavior:"instant"});};
-  /* iPhone 刚打开时量不到时间栏有多高，过一会儿才有，所以多量几次 */
-  gap();addEventListener("resize",gap);addEventListener("pageshow",gap);
-  [300,1000,2500,5000].forEach(function(ms){setTimeout(gap,ms);});
-  /* 有时要再推一下才肯重新量；推了还是短，就退回原样，免得页面能多滚出一段 */
-  function short(){return innerHeight>innerWidth&&innerHeight<screen.height-20&&probe.offsetHeight>20;}
-  setTimeout(function(){if(short())root.style.minHeight=screen.height+1+"px";},1500);
-  setTimeout(function(){root.style.minHeight="";if(short()){root.classList.add("tv-short");scrollTo(0,0);}gap();},4000);
+  /* iPhone 刚打开时量不到时间栏有多高，高度变了也不一定说一声，所以自己隔一会儿看一次 */
+  settle();again();
+  addEventListener("resize",settle);addEventListener("pageshow",again);document.addEventListener("visibilitychange",again);
+  setInterval(function(){if(!document.hidden)settle();},700);
 })();
 </script>
 <script src="gesture.js"></script>

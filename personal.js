@@ -80,11 +80,16 @@
   async function showBackground() {
     const pic = chosen('bg') && (await all('bg')).find(p => p.id === chosen('bg'));
     const edge = pic && await edges(pic);
-    if (edge) root.dataset.head = edge.head; // 时间栏的颜色
+    if (edge) {
+      root.dataset.head = edge.head; // 时间栏的颜色
+      root.style.setProperty('--tv-head', edge.head);
+      root.style.setProperty('--tv-foot', edge.foot);
+      try { localStorage.setItem('tv_edge', JSON.stringify({ head: edge.head, foot: edge.foot, dark: !!pic.dark })); } catch (e) {}
+    }
     root.classList.toggle('tv-has-bg', !!pic);
     root.classList.toggle('tv-bg-dark', !!pic && pic.dark);
     // 画在最底层的画布上，这样 iOS 26 底下多出来的那条空白也能铺到
-    sheet.textContent = pic ? `html.tv-has-bg{--tv-pic:url(${pic.data});--tv-h:${Math.max(screen.height, innerHeight)}px;--tv-head:${edge.head};--tv-foot:${edge.foot}}` : '';
+    sheet.textContent = pic ? `html.tv-has-bg.tv-has-bg{--tv-pic:url(${pic.data});--tv-h:${Math.max(screen.height, innerHeight)}px}` : '';
   }
   const onHome = () => root.classList.toggle('tv-home', document.getElementById('pageHome').classList.contains('active'));
   const turn = switchPage;

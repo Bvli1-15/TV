@@ -65,11 +65,15 @@ HEAD_META = """<meta name="apple-mobile-web-app-capable" content="yes">
 (function(){var m=/[#&]icon=([\\w-]+)/.exec(location.hash);if(m)document.querySelector('link[rel="apple-touch-icon"]').href="data:image/jpeg;base64,"+m[1].replace(/-/g,"+").replace(/_/g,"/");
 /* 从 …/index 打开是为了绕开 Safari 里存着的旧版；打开后换回正常网址，图标记住的才是它 */
 if(/\\/index$/.test(location.pathname))history.replaceState(null,"",location.pathname.slice(0,-5)+location.search+location.hash);})();
+/* 首页有背景图时，图读出来之前先用它的颜色垫着，免得白一下 */
+(function(){try{var e=JSON.parse(localStorage.getItem("tv_edge")),r=document.documentElement;
+if(+localStorage.getItem("tv_bg")&&e){r.classList.add("tv-has-bg","tv-home");if(e.dark)r.classList.add("tv-bg-dark");r.dataset.head=e.head;r.style.setProperty("--tv-head",e.head);r.style.setProperty("--tv-foot",e.foot);}}catch(x){}})();
 </script>
 <style>
 /* iOS 26 的主屏幕网页，内容比屏幕矮就少给一截（正好是时间栏的高度），底下空一条，什么都画不上去。
-   把整页撑到和屏幕一样高，它才给足。原版锁死了整页滚动，锁着就撑不开，所以这里放开；撑开后没有多余的可滚 */
-@media (display-mode:standalone){html:not(.tv-short){min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)));overflow:hidden auto!important;overscroll-behavior:none}}
+   整页要比屏幕高出 1 点它才给足，刚好一样高没用（2026-12-27 在用户手机上录屏对出来的），撤掉又会缩回去。
+   所以一直撑着，见 add-before-body-end.html 里的 settle()。原版锁死了整页滚动，锁着撑不开，这里放开 */
+@media (display-mode:standalone){html:not(.tv-short){min-height:min(calc(100lvh + 1px),calc(100% + env(safe-area-inset-top,0px)*1.02));overflow:hidden auto!important;overscroll-behavior:none}}
 </style>"""
 
 SOURCE_LINK = (
