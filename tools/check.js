@@ -297,6 +297,36 @@ function expect(name, got, want) {
     await touch('touchEnd');
     expect('右侧滑动什么都不动', await page.evaluate(() => videoEl.style.filter + videoEl.muted), before);
 
+    // 设置里的“手势控制”：关掉就都不响应，锁着的倍速和亮度还原；再打开就恢复
+    await page.evaluate(() => videoEl.play());
+    await hold(-80);
+    await touch('touchStart', 300, 90);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', 300 - i * 12, 90);
+    await touch('touchEnd');
+    const state = () => page.evaluate(() => [videoEl.playbackRate, vidSpeed, videoEl.style.filter || '原亮度'].join(' '));
+    const busy = await state();
+    await page.evaluate(() => { playerSettings.longPressSpeed = false; document.getElementById('swGesture').click(); });
+    await page.waitForTimeout(400);
+    expect('关掉手势控制，倍速和亮度还原', [/^2 2 brightness/.test(busy), await state()].join(), 'true,1 1 原亮度');
+    const at0 = await page.evaluate(() => { videoEl.pause(); videoEl.currentTime = 20; return 20; });
+    await page.waitForTimeout(300);
+    await touch('touchStart', 215, 300);
+    for (let i = 1; i <= 20; i++) await touch('touchMove', 215, 300 + i * 20);
+    await touch('touchEnd');
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { videoEl.play(); });
+    await page.waitForTimeout(300);
+    const off = await hold(0);
+    expect('关着时长按、左右滑都没反应', [off, await page.evaluate(t => videoEl.currentTime - t < 6, at0)].join(), '1 → 1,true');
+    await page.evaluate(() => { playerSettings.longPressSpeed = true; document.getElementById('swGesture').click(); });
+    await page.waitForTimeout(400);
+    expect('再打开又能用', await hold(0), '2 → 1');
+    expect('再打开时亮度从原画面算起', await page.evaluate(() => videoEl.style.filter), '');
+    await touch('touchStart', 300, 90);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', 300 - i * 12, 90);
+    await touch('touchEnd');
+    expect('开关下面的小字对得上', await page.evaluate(() => [swGesture, psSwGesture].every(n => n.parentNode.textContent.includes('左侧上下滑调亮度'))), true);
+
     // 全屏暂停：点空白处只剩画面，再点回来；点大播放键、连点两下都是继续放
     await page.evaluate(() => videoEl.pause());
     await page.waitForTimeout(400);

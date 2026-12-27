@@ -1,5 +1,7 @@
 [
   ["<div class=\"title\" id=\"topTitle\">TVBox Web</div>", "<div class=\"title\" id=\"topTitle\">A Shelf of Evenings</div>"],
   ["<title>TVBox Web · 影视资源中心</title>", "<title>A Shelf of Evenings</title>"],
-  ["lucide:badge-hd", "lucide:image-upscale"]
+  ["lucide:badge-hd", "lucide:image-upscale"],
+  ["左右滑动调进度、上下滑动调音量", "左右滑调进度、左侧上下滑调亮度、两侧长按倍速"],
+  ["左右滑调进度、上下滑调音量", "左右滑调进度、左侧上下滑调亮度、两侧长按倍速"]
 ]

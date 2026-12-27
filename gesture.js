@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // 手势：两侧长按 1 秒 2 倍速，下滑锁定 2 倍、上滑锁定 3 倍；左侧上下滑亮度；
 // 左右滑调进度，中间的小框先给你看那一刻的画面
-/* global Hls, videoEl, hlsInst, playerCurM3u8, vidSpeed:writable, seekLockUntil:writable, resumeCancel, _lpEnd, progressFill, timeDisplay, fmtTime */
+/* global Hls, videoEl, hlsInst, playerCurM3u8, vidSpeed:writable, seekLockUntil:writable, resumeCancel, _lpEnd, effGesture, progressFill, timeDisplay, fmtTime */
 (() => {
   'use strict';
 
@@ -374,6 +374,26 @@
     hideHint();
     press = null;
   }
+  // 跟设置里的“手势控制”走；播放器面板里那个只管当前这部片
+  function enabled() {
+    if (!TVBOX) return true;
+    try { return effGesture(); } catch (_) { return true; }
+  }
+
+  // 关掉时，锁着的倍速和调暗的画面都还原，不然没有手势可以调回来
+  if (TVBOX) document.addEventListener('click', e => {
+    if (!(e.target instanceof Element) || !e.target.closest('#swGesture,#psSwGesture') || enabled()) return;
+    abort();
+    if (lock) {
+      const { v, base } = lock;
+      lock = null;
+      v.playbackRate = base;
+      try { vidSpeed = base; } catch (_) {}
+    }
+    light = 1;
+    applyLight(videoEl);
+  });
+
   function abort() {
     if (press && press.scrub) endScrub(null);
     cancelPress();
@@ -384,6 +404,7 @@
   addEventListener('touchstart', e => {
     if (e.touches.length > 1) { abort(); return; }
     cancelPress();
+    if (!enabled()) return;
     const path = e.composedPath();
     const t = e.touches[0];
     const v = videoAt(t.clientX, t.clientY, path);
