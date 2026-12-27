@@ -177,6 +177,19 @@ function expect(name, got, want) {
       closeAllFav(); await wait();
       return [open, getComputedStyle(document.documentElement).backgroundImage.includes('data:image/jpeg'), getComputedStyle(document.querySelector('.top-bar')).visibility].join();
     }), 'true,false,visible');
+    expect('收藏页和历史记录一样排，心还在，点心取消收藏', await page.evaluate(async () => {
+      const kept = favorites, make = (id, name) => ({ vod_id: id, vod_name: name, vod_remarks: 'HD中字', type_name: '剧情片', vod_pic: '', _source: 'x', _sourceKey: 'x' });
+      favorites = [make(1, '一'), make(2, '二')];
+      history = [make(3, '三')];
+      switchPage('home'); renderHome(); openAllFav();
+      const size = n => n.offsetWidth + 'x' + n.offsetHeight; // 不受打开动画影响
+      const same = size(document.querySelector('#allFavGrid .card-sm')) === size(document.querySelector('#historyList .card-sm'));
+      const extra = document.querySelectorAll('#allFavGrid :is(.card-tag, .card-badge, .card-source)').length;
+      document.querySelector('#allFavGrid .heart-btn').click();
+      const left = favorites.length + '' + document.querySelectorAll('#allFavGrid .card-sm').length + playerOverlay.classList.contains('active');
+      favorites = kept; saveFav(); closeAllFav();
+      return [same, extra, left].join();
+    }), 'true,0,11false');
     await page.evaluate(() => { document.querySelectorAll('mdui-snackbar').forEach(n => { n.open = false; }); switchPage('home'); openAllFav(); }); // 提示条会挡住导航栏
     await page.waitForTimeout(800);
     const nav = await page.locator('mdui-navigation-bar').boundingBox();

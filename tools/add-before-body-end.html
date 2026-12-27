@@ -27,9 +27,10 @@ html.tv-fs mdui-navigation-bar,html.tv-fs .bottom-nav{display:none!important}
 /* 右上角只留收藏，切换语言去“外观与语言” */
 mdui-tooltip:has(#btnLang),#btnLang{display:none}
 /* 历史记录铺开，一排三部 */
-#historyList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;overflow:visible}
-#historyList>*{width:auto;min-width:0}
-@media(min-width:600px){#historyList{grid-template-columns:repeat(5,minmax(0,1fr))}}
+/* 收藏页跟历史记录一样：封面、片名、一行小字，没有灰底和标签 */
+:is(#historyList,#allFavGrid){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;overflow:visible}
+:is(#historyList,#allFavGrid)>*{width:auto;min-width:0}
+@media(min-width:600px){:is(#historyList,#allFavGrid){grid-template-columns:repeat(5,minmax(0,1fr))}}
 /* 全屏暂停时点一下空白处：按钮、片名、压暗、外挂字幕都收起，只剩画面 */
 .center-play .cp-badge,.sub-layer{transition:opacity .25s}
 html.tv-clean #videoControls{opacity:0!important;pointer-events:none!important}
@@ -69,10 +70,6 @@ html.tv-has-bg.tv-home :is(#pageHome,#allFavOverlay) .card-img{--on-sf:#18191C;-
 /* 收藏页有自己的背景：这一页本来是盖在首页上的一整张，变透明后把底下的收起来 */
 html.tv-fav #allFavOverlay{background:transparent;bottom:80px} /* 导航栏是透明的，别让卡片滚到它后面 */
 html.tv-fav.tv-gap #allFavOverlay{bottom:58px}
-html.tv-fav #allFavOverlay .card-lg{text-shadow:none}
-html.tv-fav:not(.tv-bg-soft) #allFavOverlay .card-lg{background:rgba(255,255,255,.72)}
-html.tv-fav.tv-bg-dark #allFavOverlay .card-lg{background:rgba(26,26,28,.7)}
-html.tv-fav.tv-bg-dark #allFavOverlay .card-tag{background:rgba(255,255,255,.14);color:#E4E5E7}
 html.tv-fav :is(.top-bar,#contentArea,#btnTop){visibility:hidden}
 html.tv-fav #allFavOverlay .fullpage-header{border-color:transparent;background:transparent}
 /* 设置里换图标和背景的图 */

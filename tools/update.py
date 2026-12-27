@@ -216,6 +216,13 @@ def build(html):
 
     html = once(html, r"const HOME_PREVIEW_COUNT=\d+;", lambda m: "const HOME_PREVIEW_COUNT=60;", "首页显示多少部")
 
+    # 收藏页用历史记录那种小卡片，左上角的心留着
+    html = once(html, r'favorites\.forEach\(it=>grid\.appendChild\(createCard\(it,"lg"\)\)\);', lambda m: (
+        'favorites.forEach(it=>{const card=createCard(it,"sm"),heart=document.createElement("button");'
+        'heart.className="heart-btn active";heart.setAttribute("aria-label","取消收藏");heart.innerHTML=iconTag("heart",16);'
+        'heart.addEventListener("click",e=>toggleFav(it,e));'
+        'card.querySelector(".card-img").appendChild(heart);grid.appendChild(card);});'), "收藏卡片")
+
     for old, new in json.loads((TOOLS / "texts.json").read_text("utf8")):
         if old in html:
             html = html.replace(old, new)
