@@ -164,7 +164,33 @@ const expect = (name, got, want) => { const ok = got === want; if (!ok) failed++
   expect('全屏时消息浮出来', await until(() => A.evaluate(() => tvFeed.textContent.includes('看左上角'))), true);
   await shot(A, '5full');
   await A.evaluate(() => wtTogglePanel()); await A.waitForTimeout(500);
-  expect('全屏点聊天，回到竖屏上片下聊', await A.evaluate(() => { const v = videoWrap.getBoundingClientRect(), w = wtPanel.getBoundingClientRect(); return isFs + '' + (Math.abs(w.top - v.bottom) < 2) + (Math.abs(w.bottom - innerHeight) < 2); }), 'falsetruetrue');
+  // 画面是转了 90 度的：手机的下边就是横屏的右边
+  const seat = () => A.evaluate(() => { const v = videoWrap.getBoundingClientRect(), w = wtPanel.getBoundingClientRect(); return isFs + '' + (Math.abs(w.top - v.bottom) < 2) + (Math.abs(w.bottom - innerHeight) < 2) + Math.round(w.height) + (v.height > v.width * 0.9); });
+  expect('全屏点聊天，还是横屏，聊天在右边', await seat(), 'truetruetrue300true');
+  await shot(A, '5side');
+  await A.evaluate(() => { let h = 0; const vv = visualViewport; Object.defineProperty(vv, 'height', { configurable: true, get: () => innerHeight - h }); window.keyboard = n => { h = n; vv.dispatchEvent(new Event('resize')); }; });
+  const spot = await A.evaluate(() => { lost = 0; const r = wtInput.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await A.touchscreen.tap(...spot); await A.waitForTimeout(250); await A.evaluate(() => keyboard(380)); await A.waitForTimeout(400);
+  expect('横屏打字：不退全屏，输入框贴着键盘', await A.evaluate(() => { const v = videoWrap.getBoundingClientRect(), w = wtPanel.getBoundingClientRect(); return isFs + '' + (document.activeElement === wtInput) + lost + (Math.abs(w.bottom - (innerHeight - 380)) < 2) + (Math.abs(w.top - v.bottom) < 2) + (v.top > -2); }), 'truetrue0truetruetrue');
+  await A.keyboard.type('横着也能发'); await A.tap('#wtSend');
+  expect('横屏发的，朋友收到', await until(() => B.evaluate(() => wtMsgs.textContent.includes('横着也能发'))), true);
+  await A.waitForTimeout(500);
+  await B.fill('#wtInput', '收到啦'); await B.tap('#wtSend');
+  expect('打字时朋友的消息浮在画面上', await until(() => A.evaluate(() => tvFeed.textContent.includes('收到啦'))), true);
+  await shot(A, '5strip');
+  await A.evaluate(() => { wtInput.blur(); keyboard(0); }); await A.waitForTimeout(500);
+  expect('收起键盘，聊天回到右边', await seat(), 'truetruetrue300true');
+  // 关了方向锁，手机真的横过来
+  await A.setViewportSize({ width: 932, height: 430 }); await A.waitForTimeout(500);
+  const wide = () => A.evaluate(() => { const v = videoWrap.getBoundingClientRect(), w = wtPanel.getBoundingClientRect(); return isFs + '' + [v.left, v.top, v.right, v.bottom, w.left, w.top, w.right, w.bottom].map(Math.round); });
+  expect('真的横过来，也是左片右聊', await wide(), 'true0,0,632,430,632,0,932,430');
+  await shot(A, '5wide');
+  await A.tap('#wtInput'); await A.waitForTimeout(250); await A.evaluate(() => keyboard(230)); await A.waitForTimeout(400);
+  expect('横着的键盘上面，片和聊天都露着', await wide(), 'true0,0,632,200,632,0,932,200');
+  await shot(A, '5widekeys');
+  await A.evaluate(() => { wtInput.blur(); keyboard(0); }); await A.setViewportSize({ width: 430, height: 932 }); await A.waitForTimeout(500);
+  await A.evaluate(() => exitFsMode()); await A.waitForTimeout(500);
+  expect('退出全屏，变成上片下聊', await A.evaluate(() => { const v = videoWrap.getBoundingClientRect(), w = wtPanel.getBoundingClientRect(); return isFs + '' + (Math.abs(w.top - v.bottom) < 2) + (Math.abs(w.bottom - innerHeight) < 2); }), 'falsetruetrue');
 
   // 切后台：iPhone 自己暂停，不该连累朋友
   await A.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); videoEl.pause(); });

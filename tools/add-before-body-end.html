@@ -38,6 +38,22 @@ html.tv-chat #wtPanel::after{content:"";position:absolute;left:0;right:0;top:100
 html.tv-chat #wtPanel{overflow:visible}
 .tv-wait-tip{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:11;padding:9px 18px;border-radius:999px;background:rgba(18,18,18,.66);color:#fff;font-size:14px;pointer-events:none;white-space:nowrap}
 html.tv-held #centerPlay{display:none!important}
+/* 横屏聊天：贴着画面右边的一栏，深灰，看片不刺眼 */
+html.tv-side #wtPanel{--sf:#1C1C1C;--sf-v:#2E2E2E;--on-sf:#E4E4E4;--on-sf-v:#A6A6A6;--ol-v:#2E2E2E;--ol:#4A4A4A;--p:#D8D8D8;--on-p:#1C1C1C;--p-c:#404040;--on-p-c:#F0F0F0;position:fixed;top:0;left:auto;right:0;bottom:var(--chat-bottom,0);width:calc(300px + env(safe-area-inset-right,0px));height:auto;max-height:none;box-sizing:border-box;padding-right:env(safe-area-inset-right,0px);border:0;border-radius:0;box-shadow:none;animation:none;overflow:visible;color-scheme:dark}
+html.tv-side #wtPanel::after{content:"";position:absolute;left:0;right:0;top:100%;height:100vh;background:var(--sf)}
+html.tv-side #wtPanel .wt-share{width:34px}
+html.tv-side.tv-typing:not(.tv-strip-in) #wtPanel .wt-head{display:none}
+html.tv-side.tv-turned #wtPanel{top:auto;bottom:calc(var(--side-w)/2);left:50%;right:auto;width:var(--side-w);height:var(--side-h);transform:translate(-50%,50%) rotate(90deg);padding:4px 14px 8px 0}
+html.tv-side.tv-turned #wtPanel::after{display:none}
+html.tv-side.tv-turned #wtPanel .wt-foot{padding-bottom:8px}
+html.tv-side .controls-row{gap:3px!important}
+html.tv-side .controls-row .ctrl-btn{width:34px!important;height:34px!important}
+html.tv-side .controls-row #btnEpisodes{width:auto!important}
+/* 横屏打字：只剩贴着键盘的一条 */
+html.tv-strip-in #wtPanel{top:auto;left:0;right:0;width:auto;padding:0}
+html.tv-strip-in #wtPanel>:not(.wt-foot){display:none!important}
+html.tv-strip-in #wtPanel .wt-foot{border-top:0;padding:8px 10px}
+html.tv-strip-in #wtPanel .wt-share{display:none}
 html.tv-chat-full #wtPanel{padding-top:env(safe-area-inset-top,0px)}
 html.tv-typing #wtPanel .wt-foot{padding-bottom:8px}
 #wtPanel.no-room :is(.wt-foot,#tvLeave,#wtOnlineBtn,.wt-status>*){display:none!important}

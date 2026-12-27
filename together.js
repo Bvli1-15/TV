@@ -144,7 +144,7 @@
     const before = p.type === 'chat' ? unread() : 0;
     wtHandlePayload(p);
     if (p.type === 'sync-response') { if (wtPanelOpen) { wtMarkRead(); wtAckVisible(); } else wtUpdateBadge(); } // 断线时错过的，补到了也算看过
-    if (p.type === 'chat' && !wtPanelOpen && typeof p.text === 'string' && (unread() > before || before >= 200)) float(p.nick, p.text.slice(0, 120));
+    if (p.type === 'chat' && (!wtPanelOpen || strips()) && typeof p.text === 'string' && (unread() > before || before >= 200)) float(p.nick, p.text.slice(0, 120));
   }
   const unread = () => wtRoom ? wtLoadChat(wtRoom.hash).messages.length : 0;
 
@@ -519,6 +519,7 @@
     wtSaveChat(room.id, d);
     input.value = '';
     wtRenderMessages();
+    if (strips()) float('我', t); // 横屏打字时看不到聊天栏，发出去的也浮一下
     msgs.scrollTop = msgs.scrollHeight;
   };
   // 原版的按钮在启动时就绑好了，要赶在它前面
@@ -581,20 +582,59 @@
 
   /* ---------- 竖屏：上面放片，下面聊天，键盘弹出来时让开 ---------- */
   const portrait = () => innerHeight > innerWidth;
-  let keys = +load('tv_keys') || 390;
+  const keyName = () => portrait() ? 'tv_keys' : 'tv_keys_wide'; // 键盘上次有多高，横着竖着分开记
+  let up = 0;
   function layout(guess) {
     if (!wtPanelOpen) return;
+    const keys = +load(keyName()) || (portrait() ? 390 : 240);
     const vv = window.visualViewport, typing = guess || (askedKeys && Date.now() - askedKeys < 1200); // 键盘正在升起来，先按上次的高度占好位置
-    let up = vv ? Math.max(0, Math.round(innerHeight - vv.height - Math.max(0, vv.offsetTop))) : 0;
-    if (up > 120) { if (up !== keys) { keys = up; store('tv_keys', up); } } else up = typing ? keys : 0;
+    up = vv ? Math.max(0, Math.round(innerHeight - vv.height - Math.max(0, vv.offsetTop))) : 0;
+    if (up > 120) { if (up !== keys) store(keyName(), up); } else up = typing ? keys : 0;
     const top = playerOverlay.classList.contains('active') ? videoWrap.getBoundingClientRect().bottom : 0;
     root.classList.toggle('tv-chat-full', !top);
     root.style.setProperty('--chat-top', Math.round(top) + 'px');
     root.style.setProperty('--chat-bottom', up + 'px');
     root.classList.toggle('tv-typing', up > 0);
+    if (isFs) applyFsLayout();
     if (up && vv && vv.offsetTop) scrollTo(0, 0);
     if (room) msgs.scrollTop = msgs.scrollHeight;
   }
+  /* ---------- 横屏：左边放片，右边聊天 ----------
+     手机关了方向锁：真的横过来，键盘也是横的，片和聊天都缩到键盘上面。
+     开着方向锁：画面是网页自己转的，键盘还是从手机窄边出来，正好是聊天这一侧。
+     打字时聊天栏换成贴着键盘的一条，字的方向跟键盘一致；片子留在横屏，新消息浮在画面上 */
+  const SIDE = 300;
+  const strips = () => isFs && wtPanelOpen && portrait() && up > 0;
+  const fsLayout = applyFsLayout;
+  let wasStrip = false;
+  applyFsLayout = function () {
+    fsLayout();
+    const on = isFs && wtPanelOpen, st = playerOverlay.style, strip = strips();
+    root.classList.toggle('tv-side', on);
+    root.classList.toggle('tv-turned', on && portrait() && !strip);
+    root.classList.toggle('tv-strip-in', strip);
+    if (wasStrip && !strip) float();
+    wasStrip = strip;
+    if (!on) return;
+    if (portrait()) {
+      const bar = innerHeight - parseFloat(st.width), w = innerHeight - bar - (strip ? up + panel.offsetHeight : SIDE);
+      st.width = w + 'px'; st.top = bar + w / 2 + 'px';
+      root.style.setProperty('--side-w', SIDE + 'px');
+      root.style.setProperty('--side-h', innerWidth + 'px');
+    } else {
+      const h = innerHeight - up;
+      st.left = '0'; st.transform = 'translate(0,-50%)';
+      st.width = innerWidth - panel.offsetWidth + 'px'; st.height = h + 'px'; st.top = h / 2 + 'px';
+    }
+  };
+  wtApplyDockLayout = () => {}; // 原版会把聊天栏搬进播放器里，一搬键盘就掉
+  const leaveFs = exitFsMode;
+  exitFsMode = function (...a) {
+    const r = leaveFs.apply(this, a);
+    root.classList.remove('tv-side', 'tv-turned', 'tv-strip-in');
+    if (wtPanelOpen) { root.classList.toggle('tv-chat', portrait()); layout(); }
+    return r;
+  };
   if (window.visualViewport) for (const t of ['resize', 'scroll']) visualViewport.addEventListener(t, () => layout());
   // 点输入框：iPhone 是手指抬起后才补一次“点击”。输入框要先挪到键盘上方，那次点击就会落空、键盘又被收走。
   // 所以自己接管：吃掉那次点击，挪好位置，再叫出键盘
@@ -615,17 +655,17 @@
   panel.addEventListener('focusout', () => setTimeout(layout, 300)); // 晚一点再动，不然正要点的按钮会从手指下跑掉
   addEventListener('resize', () => setTimeout(() => {
     if (!wtPanelOpen) return;
-    root.classList.toggle('tv-chat', portrait());
+    root.classList.toggle('tv-chat', portrait() && !isFs);
+    if (!portrait() && !isFs && filmNow()) fullscreen(); // 聊着聊着把手机横过来
     layout();
   }, 80));
 
   function openChat() {
     if (!wtSettings.enabled) { toast('一起看关着，到设置里打开'); return; }
-    if (isFs && portrait()) exitFsMode(); // 全屏是横着的，键盘会挡住，回到竖着的
     wtPanelOpen = true;
-    root.classList.toggle('tv-chat', portrait());
+    root.classList.toggle('tv-chat', portrait() && !isFs);
     panel.classList.add('open');
-    if (!portrait()) { if (!isFs && filmNow()) fullscreen(); else if (isFs) applyFsLayout(); }
+    if (!portrait() && !isFs && filmNow()) fullscreen();
     float();
     drawRoom();
     wtRenderMessages();
@@ -635,7 +675,7 @@
   }
   function closeChat() {
     if (document.activeElement && panel.contains(document.activeElement)) document.activeElement.blur();
-    wtPanelOpen = false;
+    wtPanelOpen = false; up = 0;
     panel.classList.remove('open');
     root.classList.remove('tv-chat', 'tv-chat-full', 'tv-typing');
     $('wtOnlineList').style.display = 'none';
@@ -673,7 +713,8 @@
     lastNote = words;
     notes.push({ ts: t, text: words });
     if (notes.length > 60) notes.shift();
-    if (wtPanelOpen) wtRenderMessages(); else float('', words);
+    if (wtPanelOpen) wtRenderMessages();
+    if (!wtPanelOpen || strips()) float('', words);
   }
 
   const pill = document.createElement('button');
