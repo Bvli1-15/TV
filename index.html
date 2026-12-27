@@ -9002,6 +9002,9 @@ mdui-tooltip:has(#btnLang),#btnLang{display:none}
 #historyList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;overflow:visible}
 #historyList>*{width:auto;min-width:0}
 @media(min-width:600px){#historyList{grid-template-columns:repeat(5,minmax(0,1fr))}}
+/* 左右滑调进度时，别让页面跟着动 */
+#videoWrap{touch-action:pan-y}
+html.tv-fs #videoWrap{touch-action:none}
 /* 首页没有记录时就空着 */
 #homeEmpty{display:none!important}
 /* 首页只留历史记录；设置里管推荐的那一块也用不上了 */

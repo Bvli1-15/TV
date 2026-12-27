@@ -265,6 +265,25 @@ function expect(name, got, want) {
     await touch('touchEnd');
     expect('右侧滑动什么都不动', await page.evaluate(() => videoEl.style.filter + videoEl.muted), before);
 
+    // 左右滑调进度：画面转了 90°，屏幕往下 = 画面往右
+    await page.evaluate(() => { videoEl.pause(); videoEl.currentTime = 20; });
+    await page.waitForTimeout(500);
+    await touch('touchStart', 215, 300);
+    for (let i = 1; i <= 20; i++) await touch('touchMove', 215, 300 + i * 20);
+    await page.waitForTimeout(1200);
+    const [there, box, still] = await page.evaluate(() => {
+      const v = [...document.querySelectorAll('video')].find(n => n !== videoEl);
+      return [v.currentTime, v.closest('[popover]').innerText.includes('快进') && v.muted, videoEl.currentTime];
+    });
+    expect('左右滑时小框先给看，正片不动', [there > 25, box, Math.round(still)].join(), 'true,true,20');
+    await touch('touchEnd');
+    await page.waitForTimeout(400);
+    expect('松手跳到小框里那一刻，小框收起', await page.evaluate(t => {
+      const v = [...document.querySelectorAll('video')].find(n => n !== videoEl);
+      return [Math.abs(videoEl.currentTime - t) < 1, videoEl.paused, getComputedStyle(v.closest('[popover]')).opacity].join();
+    }, there), 'true,true,0');
+    await page.evaluate(() => videoEl.play());
+
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } });
     await page.evaluate(() => { applyFsLayout(); showControls(); });
     expect('全屏让开时间栏', await page.evaluate(() => {

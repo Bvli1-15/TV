@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// 手势：两侧长按 1 秒 2 倍速，下滑锁定 2 倍、上滑锁定 3 倍；左侧上下滑亮度
-/* global videoEl, vidSpeed:writable */
+// 手势：两侧长按 1 秒 2 倍速，下滑锁定 2 倍、上滑锁定 3 倍；左侧上下滑亮度；
+// 左右滑调进度，中间的小框先给你看那一刻的画面
+/* global Hls, videoEl, hlsInst, playerCurM3u8, vidSpeed:writable, seekLockUntil:writable, resumeCancel, _lpEnd */
 (() => {
   'use strict';
 
@@ -10,6 +11,7 @@
   const UP_RATE = 3;      // 按住后上滑的倍速
   const LOCK_PX = 40;     // 触发后滑多远算锁定
   const EDGE = 0.3;       // 左右各占画面宽度的多少算“两侧”
+  const SCRUB_MAX = 900;  // 左右滑过整个画面，最多快进或后退多少秒
   const MAIN_SECONDS = 180; // 短于这个时长的视频不拦截滑动，避免影响刷信息流
   // TVBox Web 的全屏用哪种：true = 网页全屏（有手势，留着网址栏）；false = 系统全屏（没有网址栏，也没有手势）
   const WEB_FULLSCREEN = true;
@@ -221,6 +223,126 @@
     showHud(g, '亮度 ' + Math.round(light * 100) + '%', light / 1.5);
   }
 
+  /* ---------- 左右滑调进度 ---------- */
+  // 小框里是另一个静音的小播放器，只下载要看的那一小段，用最低画质；正片照常放，松手才跳过去
+  let peek = null, peekIdle = 0;
+
+  function clock(sec) {
+    const s = Math.round(Math.abs(sec)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function closePeek() {
+    clearTimeout(peekIdle);
+    if (!peek) return;
+    clearTimeout(peek.timer);
+    if (peek.hls) peek.hls.destroy();
+    else { peek.video.removeAttribute('src'); peek.video.load(); }
+    peek.box.remove();
+    peek = null;
+  }
+
+  function openPeek(v, g) {
+    clearTimeout(peekIdle);
+    const main = TVBOX ? hlsInst : null;
+    const key = main ? main.url : v.currentSrc;
+    if (peek && peek.key !== key) closePeek();
+    if (!peek) {
+      const box = el(TIP + 'padding:6px 6px 8px;border-radius:14px;background:rgba(18,18,18,.82);');
+      const frame = el('display:block;position:relative;overflow:hidden;border-radius:9px;background:#000;');
+      const fill = 'position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;transition:opacity .12s;';
+      const video = document.createElement('video'), still = document.createElement('canvas');
+      video.muted = video.defaultMuted = true;
+      video.playsInline = true;
+      video.setAttribute('playsinline', '');
+      video.disableRemotePlayback = true;
+      video.preload = 'auto';
+      video.style.cssText = still.style.cssText = fill;
+      frame.append(video, still);
+      const time = el('display:block;margin-top:7px;color:#fff;font-size:17px;font-weight:600;line-height:1.2;text-align:center;font-variant-numeric:tabular-nums;');
+      const diff = el('display:block;margin-top:2px;color:rgba(255,255,255,.65);font-size:12px;line-height:1.2;text-align:center;font-variant-numeric:tabular-nums;');
+      box.append(frame, time, diff);
+      const me = peek = { key, box, frame, video, still, time, diff, hls: null, want: v.currentTime, asked: -1, askedAt: 0, timer: 0, ready: false };
+      video.addEventListener('loadedmetadata', () => { if (peek === me) look(true); });
+      // 有的 iPhone 要先放一下才肯画出画面；静音，放一下就停
+      video.addEventListener('loadeddata', () => {
+        const go = video.play();
+        if (go) go.then(() => video.pause(), () => {});
+      }, { once: true });
+      video.addEventListener('seeked', () => { if (peek === me) { me.ready = true; still.style.opacity = '0'; video.style.opacity = '1'; } });
+      const fail = () => { if (peek === me) frame.style.display = 'none'; }; // 拿不到画面就只显示时间
+      if (main) {
+        const h = me.hls = new Hls({
+          autoStartLoad: false, startLevel: 0, testBandwidth: false, enableWorker: true,
+          maxBufferLength: 2, maxMaxBufferLength: 4, backBufferLength: 0, fragLoadingMaxRetry: 1
+        });
+        h.on(Hls.Events.MANIFEST_PARSED, () => { h.autoLevelCapping = 0; h.startLoad(me.want); });
+        h.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) fail(); });
+        h.loadSource(key);
+        h.attachMedia(video);
+      } else if (key && !(TVBOX && playerCurM3u8 && /^blob:/.test(key))) {
+        video.addEventListener('error', fail);
+        video.src = key;
+      } else fail();
+    }
+    const ratio = v.videoWidth && v.videoHeight ? v.videoWidth / v.videoHeight : 16 / 9;
+    const w = Math.round(Math.min(g.w * 0.44, 300, g.h * 0.52 * ratio));
+    peek.frame.style.width = w + 'px';
+    peek.frame.style.height = Math.round(w / ratio) + 'px';
+    if (!peek.ready) { // 新画面没到之前，先放着现在这一帧
+      try {
+        peek.still.width = w * 2;
+        peek.still.height = Math.round(w / ratio) * 2;
+        peek.still.getContext('2d').drawImage(v, 0, 0, peek.still.width, peek.still.height);
+      } catch (_) {}
+    }
+    if (!peek.box.isConnected) showTip(peek.box, g);
+    peek.box.style.left = g.cx + 'px';
+    peek.box.style.top = g.cy + 'px';
+    peek.box.style.transform = 'translate(-50%,-50%) rotate(' + g.angle + 'rad)';
+    peek.box.style.opacity = '1';
+  }
+
+  // 手指一直在动时隔一会儿才取一次画面；上一张还没到，就先等它
+  function look(now) {
+    const p = peek, v = p.video;
+    clearTimeout(p.timer);
+    p.timer = 0;
+    if (!v.readyState) return; // 片子信息到了会再来一次
+    const wait = now ? 0 : v.seeking && Date.now() - p.askedAt < 1500 ? 200 : Math.max(0, 180 - (Date.now() - p.askedAt));
+    if (wait) { p.timer = setTimeout(() => { if (peek === p) look(); }, wait); return; }
+    if (Math.abs(p.want - p.asked) < 0.4) return;
+    p.asked = p.want;
+    p.askedAt = Date.now();
+    if (p.ready) v.style.opacity = '.45';
+    v.currentTime = p.want;
+  }
+
+  function scrub(p, dx) {
+    const total = p.v.duration, part = dx / p.g.w;
+    // 滑一点点就细调，滑得越远跳得越快
+    const move = Math.sign(part) * Math.pow(Math.abs(part), 1.5) * clamp(total / 4, 60, SCRUB_MAX);
+    p.to = clamp(p.from + move, 0, Math.max(0, total - 3));
+    const d = Math.round(p.to - p.from);
+    peek.want = p.to;
+    peek.time.textContent = clock(p.to) + ' / ' + clock(total);
+    peek.diff.textContent = d ? (d > 0 ? '快进 ' : '后退 ') + clock(d) : '松手不变';
+    if (!peek.timer) look();
+  }
+
+  function endScrub(p) {
+    if (peek) {
+      clearTimeout(peek.timer);
+      peek.timer = 0;
+      peek.box.style.opacity = '0'; // 留着不拆，30 秒内再滑不用重新加载
+      clearTimeout(peekIdle);
+      peekIdle = setTimeout(closePeek, 30000);
+    }
+    if (!p || Math.abs(p.to - p.from) < 1) return;
+    if (TVBOX) try { resumeCancel(); seekLockUntil = Date.now() + 800; } catch (_) {}
+    p.v.currentTime = p.to;
+  }
+
   /* ---------- 手势 ---------- */
   let press = null;
 
@@ -247,6 +369,7 @@
     press = null;
   }
   function abort() {
+    if (press && press.scrub) endScrub(null);
     cancelPress();
     endHold(true);
     hideHud(0);
@@ -258,17 +381,22 @@
     const path = e.composedPath();
     const t = e.touches[0];
     const v = videoAt(t.clientX, t.clientY, path);
-    if (!v || !playing(v)) return;
+    if (!v || !v.readyState) return;
 
     const target = path[0];
-    if (target instanceof Element && target !== v && target.closest(CONTROL)) return;
+    if (target instanceof Element && target !== v && target.closest(CONTROL) &&
+        !(TVBOX && target.closest('#centerPlay'))) return; // 中间的大播放键上也能起手滑，点它照旧归网站
     if (TVBOX && !(target instanceof Element && target.closest('#videoWrap'))) return; // 上面盖着弹窗时不响应
 
     const g = geometry(v);
     const at = toLocal(g, t.clientX, t.clientY);
     const fx = at.x / g.w, fy = at.y / g.h;
-    if (fx > EDGE && fx < 1 - EDGE) return; // 中间不管
     if (fy < 0.12 || fy > 0.8) return;      // 避开顶栏和进度条
+    if (!playing(v) || (fx > EDGE && fx < 1 - EDGE)) { // 中间和暂停时，只管左右滑，别的都还给网站
+      if (!isMain(v)) return;
+      press = { v, g, target, blocked: false, at, held: false, moved: false, waiting: false, slide: false, scrub: false, timer: 0, hintTimer: 0 };
+      return;
+    }
 
     // 拦住 iOS 的放大镜、选字和页面滚动
     const blocked = isMain(v) && e.cancelable;
@@ -279,7 +407,7 @@
     const base = v.playbackRate || 1;
     const me = press = {
       v, g, target, blocked, at, x: t.clientX, y: t.clientY,
-      held: false, moved: false, waiting: false, slide: false, from: 1, timer: 0, hintTimer: 0
+      held: false, moved: false, waiting: false, slide: false, scrub: false, from: 1, timer: 0, hintTimer: 0
     };
     if (HOLD_MS > HINT_MS * 2) {
       me.hintTimer = setTimeout(() => {
@@ -314,12 +442,19 @@
         p.from = light;
         p.slide = true;
         p.at = now; // 从这里开始算，避免数值跳一下
+      } else if (Math.abs(dx) > Math.abs(dy) * 1.2 && p.v.duration > 0 && p.v.duration < Infinity) {
+        p.scrub = true;
+        p.from = p.to = p.v.currentTime;
+        p.at = now;
+        if (TVBOX) try { _lpEnd(); } catch (_) {} // 停掉网站自己的长按计时
+        openPeek(p.v, p.g);
       }
     }
-    if (!p.held && !p.slide) return;
+    if (!p.held && !p.slide && !p.scrub) return;
     if (e.cancelable) e.preventDefault();
     e.stopImmediatePropagation(); // 别让网站同时把它当成拖进度
     if (p.held) updateHold(now.y - p.at.y);
+    else if (p.scrub) scrub(p, now.x - p.at.x);
     else slide(p.v, p.from, now.y - p.at.y, p.g);
   }, { capture: true, passive: false });
 
@@ -327,9 +462,10 @@
     if (!press) return;
     const p = press;
     cancelPress();
-    if (p.held || p.slide) {
+    if (p.held || p.slide || p.scrub) {
       if (e.cancelable) e.preventDefault();
       if (p.held) endHold();
+      else if (p.scrub) endScrub(p);
       else hideHud(500);
       return;
     }
@@ -347,6 +483,8 @@
 
   addEventListener('touchcancel', abort, true);
   addEventListener('pagehide', abort);
+  // 换集、换片、关掉播放器时，小框里的那份也收走
+  document.addEventListener('emptied', e => { if (peek && e.target !== peek.video) closePeek(); }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) abort(); });
   addEventListener('contextmenu', e => {
     if (hold || (press && press.blocked)) e.preventDefault();
