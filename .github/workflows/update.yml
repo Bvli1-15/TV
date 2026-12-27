@@ -7,7 +7,7 @@ on:
     - cron: '17 21 * * *' # 北京时间每天 05:17
   workflow_dispatch: {}   # 在 Actions 页面也能手动点一次
   push:
-    paths: ['tools/**', 'gesture.js', 'adbreaks.js', 'personal.js', 'icon-*.png', '.github/workflows/update.yml']
+    paths: ['tools/**', 'gesture.js', 'adbreaks.js', 'personal.js', 'together.js', 'icon-*.png', '.github/workflows/update.yml']
 
 permissions:
   contents: write
@@ -53,6 +53,12 @@ jobs:
         run: |
           npm install --silent --prefix "$RUNNER_TEMP/npm" playwright-core
           NODE_PATH="$RUNNER_TEMP/npm/node_modules" node tools/check.js
+
+      # 连真的公共聊天服务器，两个浏览器当两个人。服务器是别人的，偶尔连不上不算我们的错，不拦着上线
+      - name: 一起看：用真服务器测一遍
+        if: github.event_name != 'schedule'
+        continue-on-error: true
+        run: NODE_PATH="$RUNNER_TEMP/npm/node_modules" timeout 300 node tools/check-room.js
 
       # 前面任何一步失败都走不到这里，线上保持旧版
       - name: 保存并上线

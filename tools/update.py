@@ -57,6 +57,7 @@ LIBS = [
 ]
 ICONS = ("@iconify-json/lucide", "1.2.169")
 # 左上角标题的字体：Inter 最粗的一档（OFL 许可）
+CHAT = ("mqtt", "5.18.1")  # 一起看用的消息组件，together.js 按需加载
 TITLE_FONT = ("@fontsource/inter", "6.0.0", "files/inter-latin-900-normal.woff2")
 
 HEAD_META = """<meta name="apple-mobile-web-app-capable" content="yes">
@@ -150,9 +151,10 @@ def localize(html):
         html = once(html, pattern, lambda m, t=tag: t, package)
 
     packages[ICONS] = npm(*ICONS)
-    files["vendor/icons.js"] = pick_icons(html + (ROOT / "personal.js").read_text("utf8"), json.loads(packages[ICONS]["icons.json"])).encode("utf8")
+    files["vendor/icons.js"] = pick_icons(html + "".join((ROOT / js).read_text("utf8") for js in ("personal.js", "together.js")), json.loads(packages[ICONS]["icons.json"])).encode("utf8")
     files["vendor/palette.css"] = (TOOLS / "palette.css").read_bytes()
     html = once(html, r"</head>", lambda m: '<link rel="stylesheet" href="vendor/palette.css">\n</head>', "网页开头")
+    files["vendor/mqtt.min.js"] = packages.setdefault(CHAT, npm(*CHAT))["dist/mqtt.min.js"]
     font = packages[TITLE_FONT[:2]] = npm(*TITLE_FONT[:2])
     files["vendor/title-font.woff2"] = font[TITLE_FONT[2]]
     for (package, version), content in packages.items():
@@ -186,7 +188,7 @@ def localize(html):
 
 
 def service_worker():
-    files = ["./", "gesture.js", "adbreaks.js", "personal.js", "icon-180.png", "icon-512.png", "models/digits.int8.json"]
+    files = ["./", "gesture.js", "adbreaks.js", "personal.js", "together.js", "icon-180.png", "icon-512.png", "models/digits.int8.json"]
     files += sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "vendor").glob("*.*"))
     digest = hashlib.sha256((TOOLS / "sw.js").read_bytes())
     for name in files:
