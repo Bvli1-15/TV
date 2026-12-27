@@ -554,16 +554,25 @@
     const list = wtLoadChat(room.id).messages, faces = {};
     list.forEach(m => { if (m.avatarData) faces[m.userId] = m.avatarData; });
     const rows = list.map(m => ({ ts: m.ts, m })).concat(notes.map(n => ({ ts: n.ts, n }))).sort((a, b) => a.ts - b.ts);
-    msgs.replaceChildren(...rows.map(({ m, n }) => {
+    // 同一个人连着说的算一段：头像、名字只在开头，时间只在末尾；隔了五分钟就另起一段
+    const joined = (a, b) => !!(a && b && a.m && b.m && a.m.userId === b.m.userId && b.ts - a.ts < 300000);
+    msgs.replaceChildren(...rows.map(({ m, n }, i) => {
       if (n) return el('div', 'tv-note', n.text);
-      const mine = m.userId === wtIdentity.uid, row = el('div', 'wt-msg ' + (mine ? 'mine' : 'other')), img = el('img', 'wt-msg-avatar');
+      const mine = m.userId === wtIdentity.uid, first = !joined(rows[i - 1], rows[i]), last = !joined(rows[i], rows[i + 1]);
+      const row = el('div', 'wt-msg ' + (mine ? 'mine' : 'other') + (first ? ' first' : '') + (last ? ' last' : '')), face = el('div', 'tv-face'), img = el('img', 'wt-msg-avatar');
       img.alt = ''; img.draggable = false;
       img.src = wtAvatarSrc(Object.assign({}, m, { avatarData: m.avatarData || (m.avatarType === 'upload' ? faces[m.userId] : '') }));
-      const body = el('div', 'wt-bubble'), meta = el('div', 'wt-meta');
-      meta.append(el('span', 'wt-nick', m.nick), el('span', 'wt-time', wtFmtTime(m.ts)));
-      body.append(meta, el('div', 'wt-text', m.text));
-      if (mine) body.append(el('div', 'wt-state', m.acked ? '已读' : '未读'));
-      row.append(img, body);
+      if (first) face.append(img);
+      if (first && !mine) face.append(el('div', 'tv-who', m.nick));
+      const said = el('div', 'wt-text', m.text);
+      if (mine) { // 一个对号：发出去了；两个：对方看过了
+        const tick = el('span', 'tv-tick');
+        tick.setAttribute('role', 'img'); tick.setAttribute('aria-label', m.acked ? '已读' : '未读');
+        tick.innerHTML = '<svg viewBox="0 0 ' + (m.acked ? 21 : 15) + ' 12" width="' + (m.acked ? 19 : 14) + '" height="11"><path d="M1.5 6.6 5 10.2 13 1.8"/>' + (m.acked ? '<path d="M9.6 9.1 10.6 10.2 18.8 1.8"/>' : '') + '</svg>';
+        said.append(tick);
+      }
+      row.append(face, said);
+      if (last) row.append(el('span', 'wt-time', wtFmtTime(m.ts)));
       return row;
     }));
     if (!rows.length) msgs.append(el('div', 'wt-empty', '房间建好了。点左下角“邀请”，把链接发给朋友'));

@@ -83,7 +83,8 @@ const expect = (name, got, want) => { const ok = got === want; if (!ok) failed++
   expect('聊天收到', await until(() => A.evaluate(() => wtMsgs.textContent.includes('开始啦！') && wtMsgs.textContent.includes('阿岚'))), true);
   await A.fill('#wtInput', '这段好好看'); await A.press('#wtInput', 'Enter');
   expect('回话收到', await until(() => B.evaluate(() => wtMsgs.textContent.includes('这段好好看'))), true);
-  expect('已读', await until(() => A.evaluate(() => wtMsgs.textContent.includes('已读'))), true);
+  expect('已读', await until(() => A.evaluate(() => !!wtMsgs.querySelector('.mine .tv-tick[aria-label="已读"]'))), true);
+  expect('朋友的名字在头像下面，时间跟气泡底边齐', await A.evaluate(() => { const r = wtMsgs.querySelector('.other.first.last'), q = s => r.querySelector(s).getBoundingClientRect(); return (q('.tv-who').top >= q('.wt-msg-avatar').bottom) + '' + (Math.abs(q('.wt-time').bottom - q('.wt-text').bottom) < 2) + !wtMsgs.querySelector('.mine .tv-who'); }), 'truetruetrue');
   await shot(A, '4chat'); await shot(B, '4chatB');
 
   await B.evaluate(() => videoEl.pause());
