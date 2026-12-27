@@ -5052,7 +5052,7 @@ async function playEp(idx){
       var why=isNet?"该源分片加载失败（网络或防盗链）":(isMed?"视频解码失败（格式/编码不兼容）":"播放清单解析失败");
       failToast("播放",why+"，请切换其它源重试","源="+(playerItem&&playerItem._source||"?")+" 类型="+(d.type||"")+" 详情="+(d.details||"")+" url="+String(url).slice(0,120));});
   }
-  else{videoEl.src=url;videoEl.oncanplay=canPlay;videoEl.onerror=()=>{stopLoading();var err=videoEl.error;var cmap={1:"加载被中断",2:"网络错误，源不可达",3:"解码失败，格式不支持",4:"地址不可用或格式不受支持"};var why=err?cmap[err.code]||"未知错误("+err.code+")":"未知错误";failToast("播放",why+"，请切换其它源重试","源="+(playerItem&&playerItem._source||"?")+" code="+(err&&err.code)+" url="+String(url).slice(0,120));};playAttempt();document.getElementById("btnQuality").style.display="none";}
+  else{videoEl.src=url;videoEl.oncanplay=()=>{videoEl.oncanplay=null;canPlay();};videoEl.onerror=()=>{stopLoading();var err=videoEl.error;var cmap={1:"加载被中断",2:"网络错误，源不可达",3:"解码失败，格式不支持",4:"地址不可用或格式不受支持"};var why=err?cmap[err.code]||"未知错误("+err.code+")":"未知错误";failToast("播放",why+"，请切换其它源重试","源="+(playerItem&&playerItem._source||"?")+" code="+(err&&err.code)+" url="+String(url).slice(0,120));};playAttempt();document.getElementById("btnQuality").style.display="none";}
   isPlaying=true;updPlayBtn();videoEl.playbackRate=vidSpeed;updateFsEpName();
 }
 /* ===== 自动跳过广告：三色按钮 / 红金配色 / 音频指纹 ===== */

@@ -218,6 +218,9 @@ def build(html):
 
     html = once(html, r"const HOME_PREVIEW_COUNT=\d+;", lambda m: "const HOME_PREVIEW_COUNT=60;", "首页显示多少部")
 
+    # 原版的毛病：整段的影片（mp4 等）每次拖完进度都会再“从上次的位置继续”一遍，把人拽回去。只该在刚打开时做一次
+    html = once(html, r"videoEl\.oncanplay=canPlay;", lambda m: "videoEl.oncanplay=()=>{videoEl.oncanplay=null;canPlay();};", "续播")
+
     # 收藏页用历史记录那种小卡片，左上角的心留着
     html = once(html, r'favorites\.forEach\(it=>grid\.appendChild\(createCard\(it,"lg"\)\)\);', lambda m: (
         'favorites.forEach(it=>{const card=createCard(it,"sm"),heart=document.createElement("button");'

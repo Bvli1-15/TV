@@ -24,6 +24,7 @@
 | 换图标的走法：iPhone 只在“添加到主屏幕”时读图标，所以带着图和观看记录跳到 Safari（都在网址 # 后面），重新添加，新图标第一次打开时把记录放回去 | `personal.js`；开头换图标那几行在 `tools/update.py` 的 `HEAD_META` |
 | 一起看：私密房间、同步播放、聊天。换掉了原版按影片分的公开房间（不建房间就不连服务器），只留它的聊天界面 | `together.js`，样式在 `tools/add-before-body-end.html`；测试是 `tools/check-room.js`（两个浏览器当两个人，设 `TV_SERVERS=ws://…` 可以连本地服务器） |
 | 一起看的规矩：钥匙只在邀请链接的 # 后面；经过公共服务器的内容全部加密；谁都能控制；一个人卡住，另一个等，最多 25 秒 | `together.js` 开头的数字可调 |
+| 修原版的毛病：mp4 这类整段的影片，拖完进度会被拽回上次的位置 | `tools/update.py` 里的“续播” |
 | 收藏页跟历史记录一样排：封面、片名、一行小字，左上角留着心 | `tools/update.py` 里的“收藏卡片” |
 | 首页没有记录时空着；搜索框压到 44 | `tools/add-before-body-end.html` |
 | 原来的图标 | `icon-180.png`（主屏幕）、`icon-512.png` |

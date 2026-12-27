@@ -9,7 +9,7 @@
 /* global mqtt, videoEl, videoWrap, playerOverlay, playerItem, playerSources, playerSrc, playerEp, playerSettings, sources, isFs,
    vidSpeed:writable, wtPendingShare:writable, wtSettings, wtProfile, wtIdentity, wtRoom, wtOnline, wtConnected:writable,
    wtPanelOpen:writable, wtLastSend:writable, wtSyncCool, openPlayer, playEp:writable, selSrc, enterFsMode:writable, exitFsMode,
-   applyFsLayout, toast, wtConfirm, fmtTime, showControls */
+   applyFsLayout, resumeCancel, toast, wtConfirm, fmtTime, showControls */
 (function () {
   'use strict';
   const SERVERS = window.tvServers || [
@@ -140,6 +140,7 @@
     if (other) store('tv_room_used', Date.now());
     const before = p.type === 'chat' ? unread() : 0;
     wtHandlePayload(p);
+    if (p.type === 'sync-response') { if (wtPanelOpen) { wtMarkRead(); wtAckVisible(); } else wtUpdateBadge(); } // 断线时错过的，补到了也算看过
     if (p.type === 'chat' && !wtPanelOpen && typeof p.text === 'string' && (unread() > before || before >= 200)) float(p.nick, p.text.slice(0, 120));
   }
   const unread = () => wtRoom ? wtLoadChat(wtRoom.hash).messages.length : 0;
@@ -149,7 +150,7 @@
   let shared = null;     // { film, paused, pos, at, rate, rev, by }
   let settling = 0;      // 正在换片或刚开始加载，这时的暂停、跳转都不算人按的
   const holds = {};      // 谁在加载：userId → { at, since }
-  let holding = false, stuckAt = 0, beatAt = 0, fixedAt = 0, pauseTimer = 0;
+  let holding = false, stuckAt = 0, beatAt = 0, fixedAt = 0, pauseTimer = 0, seekTimer = 0;
 
   const filmNow = () => playerItem && playerOverlay.classList.contains('active') ? {
     k: String(playerItem._sourceKey || ''), id: String(playerItem.vod_id || ''), n: String(playerItem.vod_name || '').slice(0, 80),
@@ -206,11 +207,11 @@
   // 把自己的画面调到共用状态
   function align() {
     if (!together()) return;
-    if (settling || videoEl.readyState < 1) return; // 加载好了会再来
+    if (settling || seekTimer || videoEl.readyState < 1) return; // 加载好了会再来；自己正在拖进度时，不要被拉回去
     if (Math.abs(videoEl.playbackRate - shared.rate) > 0.01) { videoEl.playbackRate = shared.rate; vidSpeed = shared.rate; }
     const want = Math.min(expected(), Math.max(0, (videoEl.duration || 1e6) - 1));
     const stop = shared.paused || held();
-    if (Math.abs(videoEl.currentTime - want) > (stop && !held() ? 0.3 : DRIFT)) { videoEl.currentTime = want; fixedAt = now(); }
+    if (Math.abs(videoEl.currentTime - want) > (stop && !held() ? 0.3 : DRIFT)) { resumeCancel(); videoEl.currentTime = want; fixedAt = now(); }
     if (stop) { if (!videoEl.paused) videoEl.pause(); } else if (videoEl.paused) start();
   }
   function start() {
@@ -271,9 +272,11 @@
     // 切到别的 App 时 iPhone 会自己暂停，那不算；稍等一下再看
     pauseTimer = setTimeout(() => { if (live() && videoEl.paused && !document.hidden && !shared.paused && !held() && !videoEl.seeking) publish({ paused: true }); }, 250);
   });
-  videoEl.addEventListener('seeked', () => {
-    if (!live()) return;
-    if (Math.abs(videoEl.currentTime - expected()) > (shared.paused ? 0.3 : DRIFT)) publish({ paused: shared.paused });
+  // 一跳就算数，不等加载完：不然这段时间里朋友那边来个消息，就会把人拉回原处
+  videoEl.addEventListener('seeking', () => {
+    if (!live() || Math.abs(videoEl.currentTime - expected()) <= (shared.paused ? 0.3 : DRIFT)) return;
+    clearTimeout(seekTimer);
+    seekTimer = setTimeout(() => { seekTimer = 0; if (live()) publish({ paused: shared.paused, rate: shared.rate }); }, 180);
   });
   videoEl.addEventListener('ratechange', () => {
     if (live() && Math.abs(videoEl.playbackRate - shared.rate) > 0.01) { freeze(); publish({ paused: shared.paused, rate: videoEl.playbackRate }); }
@@ -299,7 +302,7 @@
   function onBeat(p) {
     if (!shared || p.rev !== shared.rev || p.userId !== shared.by || shared.paused || held() || holding || !(p.pos >= 0)) return;
     shared.pos = p.pos; shared.at = now();
-    if (!live() || videoEl.paused || videoEl.seeking || now() - fixedAt < 8000) return;
+    if (!live() || seekTimer || videoEl.paused || videoEl.seeking || now() - fixedAt < 8000) return;
     if (Math.abs(videoEl.currentTime - expected()) > DRIFT) { videoEl.currentTime = expected(); fixedAt = now(); }
   }
 
@@ -364,7 +367,7 @@
     leaveRoom(true);
     const old = clients;
     clients = [];
-    outbox.then(() => setTimeout(() => old.forEach(c => { try { c.end(true); } catch (e) {} }), 300));
+    outbox.then(() => setTimeout(() => old.forEach(c => { try { c.end(true); } catch (e) {} }), 1500));
     room = null; shared = null; notes = []; wtConnected = false; holding = false;
     if (!quiet) { store('tv_room', null); toast('已离开房间'); }
     root.classList.remove('tv-in-room');

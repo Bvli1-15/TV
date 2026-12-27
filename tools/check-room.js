@@ -98,6 +98,19 @@ const expect = (name, got, want) => { const ok = got === want; if (!ok) failed++
   await B.waitForTimeout(500);
   await B.evaluate(() => { videoEl.currentTime = 20; });
   expect('朋友后退，我跟上', await until(async () => (await at(A)).t < 25), true);
+  // 朋友一快进，我立刻往回拖：以最后动手的为准，不能被拉回去
+  let kept = 0;
+  for (let i = 0; i < 6; i++) {
+    const [x, y] = i % 2 ? [A, B] : [B, A];
+    await x.evaluate(() => { videoEl.currentTime = 150; });
+    await until(async () => (await at(y)).t > 145);
+    await y.waitForTimeout(i * 250);
+    await y.evaluate(() => { videoEl.currentTime = 30; });
+    if (await until(async () => (await at(x)).t < 50 && (await at(y)).t < 50, 8000)) kept++;
+    await y.waitForTimeout(1500);
+    if ((await at(x)).t > 100) kept--;
+  }
+  expect('抢着拖进度时，以最后动手的为准', kept, 6);
   await A.waitForTimeout(1500);
   expect('来回跳以后还是对得上', await near(A, B) && !(await at(A)).paused && !(await at(B)).paused, true);
   await A.evaluate(() => { videoEl.playbackRate = 2; });
