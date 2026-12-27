@@ -237,6 +237,8 @@ try{HLS_LOAD_CFG.maxBufferLength=120;HLS_LOAD_CFG.maxMaxBufferLength=300;}catch(
     if(now)showControls();
   },true);
   ["play","ended","emptied"].forEach(function(t){videoEl.addEventListener(t,function(){clean(false);});});
+  /* 竖屏也跟横屏一样：点一下只是叫出按钮，连点两下才暂停（原版竖屏点一下就停，太容易碰到） */
+  isLandscape=function(){return true;};
   /* 首页不放收藏了，右上角的心直接打开“全部收藏” */
   document.getElementById("btnFavTop").addEventListener("click",function(e){e.stopImmediatePropagation();openAllFav();},true);
   /* 换页时从头看起，不然会停在上一页滚到的地方 */

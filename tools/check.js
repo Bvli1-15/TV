@@ -327,6 +327,26 @@ function expect(name, got, want) {
     await touch('touchEnd');
     expect('开关下面的小字对得上', await page.evaluate(() => [swGesture, psSwGesture].every(n => n.parentNode.textContent.includes('左侧上下滑调亮度'))), true);
 
+    // 竖屏：点一下不暂停，只叫出或收起按钮；连点两下才暂停，左下角的按钮照旧
+    await page.evaluate(() => { exitFsMode(); return videoEl.play(); });
+    await page.waitForTimeout(2600);
+    const spot = await page.evaluate(() => { const r = videoWrap.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.4]; });
+    const poke = async wait => { await touch('touchStart', ...spot); await touch('touchEnd'); await page.waitForTimeout(wait); };
+    const now = () => page.evaluate(() => (videoEl.paused ? '停' : '放') + videoWrap.classList.contains('show-controls'));
+    const calm = await now();
+    await poke(600);
+    expect('竖屏点一下不暂停，出按钮', calm + await now(), '放false放true');
+    await poke(600);
+    expect('竖屏再点一下，按钮收起', await now(), '放false');
+    await poke(80); await poke(600);
+    expect('竖屏连点两下暂停', (await now())[0], '停');
+    await poke(600);
+    expect('竖屏暂停后点一下继续放', (await now())[0], '放');
+    await page.evaluate(() => { showControls(); btnPlayPause.click(); });
+    expect('竖屏暂停按钮照旧', (await now())[0], '停');
+    await page.evaluate(() => { enterFsMode(); return videoEl.play(); });
+    await page.waitForTimeout(500);
+
     // 全屏暂停：点空白处只剩画面，再点回来；点大播放键、连点两下都是继续放
     await page.evaluate(() => videoEl.pause());
     await page.waitForTimeout(400);
