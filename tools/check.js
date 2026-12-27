@@ -177,8 +177,8 @@ function expect(name, got, want) {
       closeAllFav(); await wait();
       return [open, getComputedStyle(document.documentElement).backgroundImage.includes('data:image/jpeg'), getComputedStyle(document.querySelector('.top-bar')).visibility].join();
     }), 'true,false,visible');
-    await page.evaluate(() => { switchPage('home'); openAllFav(); });
-    await page.waitForTimeout(300);
+    await page.evaluate(() => { document.querySelectorAll('mdui-snackbar').forEach(n => { n.open = false; }); switchPage('home'); openAllFav(); }); // 提示条会挡住导航栏
+    await page.waitForTimeout(800);
     const nav = await page.locator('mdui-navigation-bar').boundingBox();
     await page.touchscreen.tap(nav.width / 2, nav.y + 25);
     await page.waitForTimeout(400);
