@@ -124,6 +124,22 @@ const expect = (name, got, want) => { const ok = got === want; if (!ok) failed++
   expect('没人动时不会自己来回抢', (await at(A)).shared.rev === rev && (await at(B)).shared.rev === rev, true);
   expect('提示谁做了什么', await A.evaluate(() => wtMsgs.textContent.includes('阿岚 暂停了') && wtMsgs.textContent.includes('阿岚 跳到')), true);
 
+  // 网速慢时播放器自己停下（没人按）：不能当成人按的暂停，不然两边一起停死
+  await B.evaluate(() => { videoEl.currentTime = 90; });
+  await until(async () => (await at(A)).t > 88);
+  await A.evaluate(() => HTMLMediaElement.prototype.pause.call(videoEl));
+  expect('播放器自己停下，不连累朋友', await until(async () => { const [a, b] = [await at(A), await at(B)]; return !a.paused && !b.paused && !a.shared.paused && a.t > 91; }, 8000), true);
+  expect('自己接上后对得上', await until(() => near(A, B)), true);
+  // 点输入框：键盘要留得住
+  const box = await A.evaluate(() => { const r = wtInput.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await A.evaluate(() => { window.lost = 0; wtInput.addEventListener('blur', () => lost++); });
+  await A.touchscreen.tap(...box); await A.waitForTimeout(500);
+  expect('点一下输入框，键盘不会被收走', await A.evaluate(() => (document.activeElement === wtInput) + '' + lost), 'true0');
+  await A.keyboard.type('键盘在'); await A.tap('#wtSend'); await A.waitForTimeout(200);
+  expect('点发送，键盘还在', await A.evaluate(() => (document.activeElement === wtInput) + wtInput.value + lost), 'true0');
+  expect('朋友收到', await until(() => B.evaluate(() => wtMsgs.textContent.includes('键盘在'))), true);
+  await A.evaluate(() => wtInput.blur());
+
   // 朋友那边换集时卡住：我这边等着，好了一起放
   let go; slow = { who: 'B', wait: new Promise(r => { go = r; }) };
   await A.evaluate(() => playEp(1));

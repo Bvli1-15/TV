@@ -131,7 +131,10 @@
   function handle(p) {
     p.nick = String(p.nick || '朋友').slice(0, 16);
     const other = p.senderId !== wtIdentity.clientId;
-    if (other && p.type === 'presence' && !wtOnline[p.userId]) note(p.nick + ' 来了', p.userId);
+    if (other && p.type === 'presence' && !wtOnline[p.userId]) {
+      note(p.nick + ' 来了', p.userId);
+      setTimeout(() => { if (room) wtPublishPresence(); }, 200); // 回个招呼，不然新来的要等十几秒才知道我在
+    }
     if (other && p.type === 'presence-leave') note(p.nick + ' 走了', p.userId);
     if (p.type === 'state') return onState(p);
     if (p.type === 'state-ask') return answer();
@@ -151,6 +154,7 @@
   let settling = 0;      // 正在换片或刚开始加载，这时的暂停、跳转都不算人按的
   const holds = {};      // 谁在加载：userId → { at, since }
   let holding = false, stuckAt = 0, beatAt = 0, fixedAt = 0, pauseTimer = 0, seekTimer = 0;
+  let refused = false, triedAt = 0; // iPhone 不让自动播
 
   const filmNow = () => playerItem && playerOverlay.classList.contains('active') ? {
     k: String(playerItem._sourceKey || ''), id: String(playerItem.vod_id || ''), n: String(playerItem.vod_name || '').slice(0, 80),
@@ -211,12 +215,15 @@
     if (Math.abs(videoEl.playbackRate - shared.rate) > 0.01) { videoEl.playbackRate = shared.rate; vidSpeed = shared.rate; }
     const want = Math.min(expected(), Math.max(0, (videoEl.duration || 1e6) - 1));
     const stop = shared.paused || held();
-    if (Math.abs(videoEl.currentTime - want) > (stop && !held() ? 0.3 : DRIFT)) { resumeCancel(); videoEl.currentTime = want; fixedAt = now(); }
-    if (stop) { if (!videoEl.paused) videoEl.pause(); } else if (videoEl.paused) start();
+    let near = stop && !held() ? 0.3 : DRIFT;
+    if (!stop && videoEl.paused) for (let i = 0, b = videoEl.buffered; i < b.length; i++) if (want >= b.start(i) && want < b.end(i) - 2) near = 0.4; // 停着正要接上，那段又现成：对得准一点
+    if (Math.abs(videoEl.currentTime - want) > near) { resumeCancel(); videoEl.currentTime = want; fixedAt = now(); }
+    if (stop) { if (!videoEl.paused) { rough = now(); pauseNow(); } } else if (videoEl.paused) start();
   }
   function start() {
-    const go = videoEl.play();
-    if (go) go.catch(e => { if (e && e.name === 'NotAllowedError') note('点一下播放，就能跟上朋友'); });
+    triedAt = rough = now();
+    const go = playNow();
+    if (go) go.catch(e => { if (e && e.name === 'NotAllowedError' && !refused) { refused = true; note('点一下播放，就能跟上朋友'); } });
   }
 
   // 换到朋友在放的那部
@@ -258,19 +265,33 @@
 
   /* ---------- 自己按了什么 ---------- */
   const live = () => room && !settling && together() && videoEl.readyState > 0 && !videoEl.ended;
+  // 网速慢的时候，播放器会自己停一下、自己又放起来，跟人按的一样发通知。
+  // 当真的话，两边会一起停在半路再也不动。所以只认：页面上真的有人按了，或者一直放得好好的突然停（锁屏、耳机上按的）
+  const playNow = videoEl.play.bind(videoEl), pauseNow = videoEl.pause.bind(videoEl);
+  const asked = { play: 0, pause: 0 };
+  let rough = 0;
+  videoEl.play = () => { asked.play = now(); return playNow(); };
+  videoEl.pause = () => { asked.pause = now(); pauseNow(); };
+  for (const t of ['waiting', 'seeking', 'emptied']) videoEl.addEventListener(t, () => { rough = now(); });
+  const pressed = what => now() - asked[what] < 700;
+  const meant = what => pressed(what) || now() - rough > 3000;
   videoEl.addEventListener('play', () => {
-    clearTimeout(pauseTimer);
-    if (!live()) return;
+    if (videoEl.paused) return; // 迟到的通知：这会儿已经又停了
+    clearTimeout(pauseTimer); pauseTimer = 0;
+    refused = false;
+    if (!live() || !meant('play')) return;
     if (!shared.paused) { // 大家本来就在放，是我掉队了：跟上去，不改别人的
       if (held()) { for (const k in holds) delete holds[k]; shared.at = now(); }
       align();
     } else publish({ paused: false });
   });
   videoEl.addEventListener('pause', () => {
-    clearTimeout(pauseTimer);
-    if (!live() || shared.paused || held()) return;
+    if (!videoEl.paused) return;
+    clearTimeout(pauseTimer); pauseTimer = 0;
+    if (!meant('pause') || !live() || shared.paused || held()) return;
     // 切到别的 App 时 iPhone 会自己暂停，那不算；稍等一下再看
-    pauseTimer = setTimeout(() => { if (live() && videoEl.paused && !document.hidden && !shared.paused && !held() && !videoEl.seeking) publish({ paused: true }); }, 250);
+    const sure = pressed('pause');
+    pauseTimer = setTimeout(() => { pauseTimer = 0; if (live() && videoEl.paused && !document.hidden && !shared.paused && !held() && (sure || !videoEl.seeking)) publish({ paused: true }); }, 250);
   });
   // 一跳就算数，不等加载完：不然这段时间里朋友那边来个消息，就会把人拉回原处
   videoEl.addEventListener('seeking', () => {
@@ -326,12 +347,27 @@
       stuckAt = 0;
       if (holding && videoEl.readyState >= 3 && !videoEl.seeking) release();
     }
+    if (videoEl.readyState < 3 || held() || holding || settling) rough = t;
+    // 说好在放，我却停着（或者反过来）：自己接上，别两边干等
+    const stop = shared.paused || held();
+    if (videoEl.paused !== stop && (stop || !refused) && !pauseTimer && live() && !videoEl.ended && t - triedAt > 1500 && !pressed('play') && !pressed('pause')) { triedAt = t; align(); }
+    showWait(together() && !shared.paused && !videoEl.ended ? held() ? 'held' : stuckAt && t - stuckAt > 700 ? 'stuck' : '' : '');
     if (shared.by === wtIdentity.uid && !shared.paused && !held() && !holding && !settling && !videoEl.paused && !videoEl.seeking && t - beatAt > 4000) {
       beatAt = t;
       shared.pos = videoEl.currentTime; shared.at = t;
       send({ type: 'beat', rev: shared.rev, pos: +videoEl.currentTime.toFixed(2) });
     }
   }, 500);
+  // 在等什么，写在画面中间，不然黑着屏像坏了
+  const waitTip = document.createElement('div');
+  waitTip.className = 'tv-wait-tip'; waitTip.id = 'tvWait'; waitTip.style.display = 'none';
+  videoWrap.appendChild(waitTip);
+  function showWait(why) {
+    const who = Object.keys(holds).map(k => (wtOnline[k] || {}).nick || '朋友')[0];
+    waitTip.style.display = why ? '' : 'none';
+    root.classList.toggle('tv-held', why === 'held');
+    if (why) waitTip.textContent = why === 'held' ? '等 ' + who + ' 加载' : '加载中';
+  }
   function release() {
     holding = false; stuckAt = 0;
     if (together() && videoEl.readyState >= 3) shared.pos = videoEl.currentTime;
@@ -495,7 +531,6 @@
     if (act) { e.stopImmediatePropagation(); act(); }
   }, true);
   panel.addEventListener('keydown', e => { if (e.target === input && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopImmediatePropagation(); sayNow(); } }, true);
-  $('wtSend').addEventListener('pointerdown', e => e.preventDefault()); // 发完键盘别收起来
 
   async function paste() {
     const box = $('tvLink');
@@ -546,23 +581,37 @@
 
   /* ---------- 竖屏：上面放片，下面聊天，键盘弹出来时让开 ---------- */
   const portrait = () => innerHeight > innerWidth;
-  let keys = +load('tv_keys') || 336;
+  let keys = +load('tv_keys') || 390;
   function layout(guess) {
     if (!wtPanelOpen) return;
-    const vv = window.visualViewport, typing = document.activeElement && panel.contains(document.activeElement) && /INPUT/.test(document.activeElement.tagName);
-    let up = vv ? Math.max(0, Math.round(innerHeight - vv.height)) : 0;
-    if (up > 120) { if (up !== keys) { keys = up; store('tv_keys', up); } } else up = typing && guess ? keys : 0;
+    const vv = window.visualViewport, typing = guess || (askedKeys && Date.now() - askedKeys < 1200); // 键盘正在升起来，先按上次的高度占好位置
+    let up = vv ? Math.max(0, Math.round(innerHeight - vv.height - Math.max(0, vv.offsetTop))) : 0;
+    if (up > 120) { if (up !== keys) { keys = up; store('tv_keys', up); } } else up = typing ? keys : 0;
     const top = playerOverlay.classList.contains('active') ? videoWrap.getBoundingClientRect().bottom : 0;
     root.classList.toggle('tv-chat-full', !top);
     root.style.setProperty('--chat-top', Math.round(top) + 'px');
     root.style.setProperty('--chat-bottom', up + 'px');
     root.classList.toggle('tv-typing', up > 0);
     if (up && vv && vv.offsetTop) scrollTo(0, 0);
-    msgs.scrollTop = msgs.scrollHeight;
+    if (room) msgs.scrollTop = msgs.scrollHeight;
   }
   if (window.visualViewport) for (const t of ['resize', 'scroll']) visualViewport.addEventListener(t, () => layout());
-  panel.addEventListener('pointerdown', e => { if (/INPUT/.test(e.target.tagName)) { e.target.focus({ preventScroll: true }); layout(true); } });
-  panel.addEventListener('focusin', e => { if (/INPUT/.test(e.target.tagName)) layout(true); });
+  // 点输入框：iPhone 是手指抬起后才补一次“点击”。输入框要先挪到键盘上方，那次点击就会落空、键盘又被收走。
+  // 所以自己接管：吃掉那次点击，挪好位置，再叫出键盘
+  let down = null, askedKeys = 0;
+  panel.addEventListener('touchstart', e => { const t = e.touches[0]; down = { x: t.clientX, y: t.clientY }; }, { passive: true });
+  panel.addEventListener('touchend', e => {
+    const t = e.changedTouches[0];
+    if (!down || Math.hypot(t.clientX - down.x, t.clientY - down.y) > 12) return;
+    if (e.target === input && document.activeElement !== input) {
+      e.preventDefault();
+      askedKeys = Date.now();
+      layout(true);
+      input.focus({ preventScroll: true });
+    } else if (e.target.closest('#wtSend')) { e.preventDefault(); sayNow(); } // 发完键盘不收
+  }, { passive: false });
+  input.addEventListener('focus', () => { if (!askedKeys) askedKeys = Date.now(); layout(true);  setTimeout(layout, 1300); });
+  input.addEventListener('blur', () => { askedKeys = 0; });
   panel.addEventListener('focusout', () => setTimeout(layout, 300)); // 晚一点再动，不然正要点的按钮会从手指下跑掉
   addEventListener('resize', () => setTimeout(() => {
     if (!wtPanelOpen) return;
