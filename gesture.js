@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // 手势：两侧长按 1 秒 2 倍速，下滑锁定 2 倍、上滑锁定 3 倍；左侧上下滑亮度；
 // 左右滑调进度，中间的小框先给你看那一刻的画面
-/* global Hls, videoEl, hlsInst, playerCurM3u8, vidSpeed:writable, seekLockUntil:writable, resumeCancel, _lpEnd */
+/* global Hls, videoEl, hlsInst, playerCurM3u8, vidSpeed:writable, seekLockUntil:writable, resumeCancel, _lpEnd, progressFill, timeDisplay, fmtTime */
 (() => {
   'use strict';
 
@@ -339,7 +339,13 @@
       peekIdle = setTimeout(closePeek, 30000);
     }
     if (!p || Math.abs(p.to - p.from) < 1) return;
-    if (TVBOX) try { resumeCancel(); seekLockUntil = Date.now() + 800; } catch (_) {}
+    if (TVBOX) try {
+      resumeCancel();
+      seekLockUntil = Date.now() + 800;
+      // 暂停时网站不会自己刷新进度条和时间
+      progressFill.style.width = p.to / p.v.duration * 100 + '%';
+      timeDisplay.textContent = fmtTime(p.to) + ' / ' + fmtTime(p.v.duration);
+    } catch (_) {}
     p.v.currentTime = p.to;
   }
 

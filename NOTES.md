@@ -8,6 +8,7 @@
 
 | 内容 | 位置 |
 |---|---|
+| 全屏暂停时点空白处只看画面，再点一下按钮回来，连点两下继续放 | `tools/add-before-body-end.html` 的 `clean()` |
 | 手势：两侧长按 1 秒 2 倍速，下滑锁 2 倍，上滑锁 3 倍，再长按一次解锁；左侧上下滑亮度；左右滑调进度，中间小框先显示那一刻的画面（另开一个静音的 hls.js，最低画质，松手才跳）；控制栏的倍速数字跟着变 | `gesture.js`，开头有可调的数字 |
 | 主屏幕全屏、让开顶部时间栏（iOS 26 会少算一截高度，底下空一条） | `tools/add-before-body-end.html` 和 `tools/update.py` 里的 `HEAD_META` |
 | 缓冲：先存 120 秒（原版 40 秒），上限 300 秒 | `tools/add-before-body-end.html` |

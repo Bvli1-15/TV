@@ -9002,6 +9002,10 @@ mdui-tooltip:has(#btnLang),#btnLang{display:none}
 #historyList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;overflow:visible}
 #historyList>*{width:auto;min-width:0}
 @media(min-width:600px){#historyList{grid-template-columns:repeat(5,minmax(0,1fr))}}
+/* 全屏暂停时点一下空白处：按钮、片名、压暗、外挂字幕都收起，只剩画面 */
+.center-play .cp-badge,.sub-layer{transition:opacity .25s}
+html.tv-clean #videoControls{opacity:0!important;pointer-events:none!important}
+html.tv-clean :is(#centerPlay .cp-badge,#fsEpName,#subLayer,#subLiveTag){opacity:0!important;pointer-events:none!important}
 /* 左右滑调进度时，别让页面跟着动 */
 #videoWrap{touch-action:pan-y}
 html.tv-fs #videoWrap{touch-action:none}
@@ -9086,7 +9090,7 @@ try{HLS_LOAD_CFG.maxBufferLength=120;HLS_LOAD_CFG.maxMaxBufferLength=300;}catch(
     playerOverlay.style.top=bar?"calc(50% + "+bar/2+"px)":"";
     if(bar)playerOverlay.style.width=(innerHeight-bar)+"px";
   };
-  clearFsLayout=function(){clear();playerOverlay.style.top="";root.classList.remove("tv-fs");};
+  clearFsLayout=function(){clear();playerOverlay.style.top="";root.classList.remove("tv-fs","tv-clean");};
   /* tv-gap：旧图标，底下有一条画不到；tv-below：重新添加过的图标，页面从时间栏下面开始；tv-wait：高度还没定，先别露出导航栏 */
   var app=navigator.standalone===true,born=Date.now(),tries=0,low=false;
   try{low=localStorage.getItem("tv_low")==="1";}catch(e){} /* 记住这个图标是新加的那种，下次打开就不用等 */
@@ -9114,6 +9118,23 @@ try{HLS_LOAD_CFG.maxBufferLength=120;HLS_LOAD_CFG.maxMaxBufferLength=300;}catch(
   function again(){if(document.hidden)return;tries=0;root.classList.remove("tv-short");[0,60,150,300,600,1100].forEach(function(ms){setTimeout(settle,ms);});}
   /* 多出来的那 1 点不让滚 */
   addEventListener("scroll",function(){if(app&&scrollY)scrollTo(0,0);},{passive:true});
+  /* 全屏暂停时，点空白处只看画面，再点一下都回来；连点两下继续放。中间的大播放键照旧。
+     原版的播放键铺满整个画面，点哪里都会开始放，所以要赶在它前面 */
+  var lastTap=0;
+  function clean(on){root.classList.toggle("tv-clean",on);}
+  videoWrap.addEventListener("click",function(e){
+    var now=root.classList.contains("tv-clean");
+    if(!isFs||!videoEl.paused||!videoEl.readyState){clean(false);return;}
+    if(!now&&e.target.closest("#videoControls,.cp-badge,.ps-modal,.fs-ep-modal,.rec-bar"))return;
+    e.stopImmediatePropagation();
+    var menu=videoWrap.querySelectorAll(".speed-menu.show,.quality-menu.show,.ratio-menu.show");
+    if(menu.length){menu.forEach(function(n){n.classList.remove("show");});return;}
+    if(Date.now()-lastTap<300){lastTap=0;clean(false);videoEl.play().catch(function(){});return;}
+    lastTap=Date.now();
+    clean(!now);
+    if(now)showControls();
+  },true);
+  ["play","ended","emptied"].forEach(function(t){videoEl.addEventListener(t,function(){clean(false);});});
   /* 首页不放收藏了，右上角的心直接打开“全部收藏” */
   document.getElementById("btnFavTop").addEventListener("click",function(e){e.stopImmediatePropagation();openAllFav();},true);
   /* 换页时从头看起，不然会停在上一页滚到的地方 */

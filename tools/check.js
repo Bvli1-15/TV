@@ -265,6 +265,24 @@ function expect(name, got, want) {
     await touch('touchEnd');
     expect('右侧滑动什么都不动', await page.evaluate(() => videoEl.style.filter + videoEl.muted), before);
 
+    // 全屏暂停：点空白处只剩画面，再点回来；点大播放键、连点两下都是继续放
+    await page.evaluate(() => videoEl.pause());
+    await page.waitForTimeout(400);
+    const seen = () => page.evaluate(() => [document.getElementById('videoControls'), document.querySelector('.cp-badge'), document.getElementById('fsEpName')]
+      .map(n => getComputedStyle(n).opacity).join('') + (videoEl.paused ? '停' : '放'));
+    const tap = async (x, y, wait = 700) => { await touch('touchStart', x, y); await touch('touchEnd'); await page.waitForTimeout(wait); };
+    expect('暂停时按钮都在', await seen(), '111停');
+    await tap(330, 250);
+    expect('点空白处只剩画面', await seen(), '000停');
+    await tap(330, 250);
+    expect('再点一下都回来', await seen(), '111停');
+    await tap(215, 466, 900);
+    expect('点大播放键还是播放', (await seen()).slice(-1), '放');
+    await page.evaluate(() => videoEl.pause());
+    await page.waitForTimeout(400);
+    await tap(330, 250, 80);
+    await tap(330, 250, 600);
+    expect('连点两下继续放', (await seen()).slice(-1) + await page.evaluate(() => document.documentElement.classList.contains('tv-clean')), '放false');
     // 左右滑调进度：画面转了 90°，屏幕往下 = 画面往右
     await page.evaluate(() => { videoEl.pause(); videoEl.currentTime = 20; });
     await page.waitForTimeout(500);
@@ -280,8 +298,8 @@ function expect(name, got, want) {
     await page.waitForTimeout(400);
     expect('松手跳到小框里那一刻，小框收起', await page.evaluate(t => {
       const v = [...document.querySelectorAll('video')].find(n => n !== videoEl);
-      return [Math.abs(videoEl.currentTime - t) < 1, videoEl.paused, getComputedStyle(v.closest('[popover]')).opacity].join();
-    }, there), 'true,true,0');
+      return [Math.abs(videoEl.currentTime - t) < 1, videoEl.paused, getComputedStyle(v.closest('[popover]')).opacity, timeDisplay.textContent.startsWith(fmtTime(videoEl.currentTime))].join();
+    }, there), 'true,true,0,true');
     await page.evaluate(() => videoEl.play());
 
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } });
