@@ -211,6 +211,27 @@ const expect = (name, got, want) => { const ok = got === want; if (!ok) failed++
   expect('离开后断开', await B.evaluate(() => tvRoom().room + '' + tvRoom().servers + localStorage.tv_room), 'null0undefined');
   expect('我这边看到他走了', await until(() => A.evaluate(() => { if (!wtPanelOpen) wtOpenPanel(); return wtMsgs.textContent.includes('阿岚 走了'); })), true);
 
+  // 从首页直接一起看：先建房间，再挑片
+  A.once('dialog', d => d.accept());
+  await A.tap('#tvLeave'); await A.getByText('离开', { exact: true }).last().tap(); await A.waitForTimeout(1200);
+  await A.evaluate(() => { if (wtPanelOpen) wtClosePanel(); closePlayer(); });
+  await A.waitForTimeout(600); await shot(A, '8gate');
+  await A.tap('#tvGate'); await A.waitForTimeout(400); await shot(A, '9gate_lobby');
+  await A.tap('#tvCreate');
+  const invite = await A.evaluate(() => window.shared);
+  expect('没放片也能建房间、叫人', /#room=[\w-]{22}$/.test(invite) && !invite.includes('《'), true);
+  expect('连上服务器（首页）', await until(async () => (await at(A)).servers > 0, 25000), true);
+  await B.goto(invite.slice(invite.indexOf('http'))); // 网页本来就开着，只是换了链接
+  await B.waitForSelector('.tv-join', { timeout: 8000 }); await B.tap('.tv-join .tv-go');
+  expect('首页房间里看到 2 人', await until(async () => (await Promise.all([A, B].map(p => p.evaluate(() => Object.keys(wtOnline).length)))).join() === '2,2'), true);
+  await A.fill('#wtInput', '看哪部？'); await A.tap('#wtSend');
+  expect('没放片也能聊', await until(() => B.evaluate(() => wtMsgs.textContent.includes('看哪部？'))), true);
+  await shot(A, '10gate_chat');
+  await A.evaluate(() => wtClosePanel());
+  await open(A, film('3', '第三部'));
+  expect('挑好片，朋友那边一起放', await until(async () => { const s = await at(B); return s.name === '第三部' && !s.paused && s.t > 0.3; }, 25000), true);
+  expect('进度对上（首页）', await until(() => near(A, B)), true);
+
   await browser.close(); server.close();
   if (failed) { console.log(`有 ${failed} 处没通过`); process.exit(1); }
   console.log('一起看全部通过');

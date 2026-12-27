@@ -704,6 +704,12 @@
   door.innerHTML = '<iconify-icon icon="lucide:users-round"></iconify-icon>';
   door.addEventListener('click', () => { if (wtPanelOpen) closeChat(); else openChat(); });
   fav.before(door);
+  // 首页右上角，收藏旁边也有一个：不放片也能先建房间、叫人、聊天
+  const heart = $('btnFavTop'), gate = document.createElement('mdui-button-icon');
+  gate.id = 'tvGate'; gate.setAttribute('aria-label', '一起看');
+  gate.innerHTML = '<iconify-icon icon="lucide:users-round"></iconify-icon>';
+  gate.addEventListener('click', openChat);
+  (heart.closest('mdui-tooltip') || heart).before(gate);
   const say = toast;
   toast = function (words, ...a) { if (room && /^已(跳转到|从)/.test(words)) return; return say(words, ...a); }; // 对进度时不用每次都报
 
