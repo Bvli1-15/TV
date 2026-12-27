@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// 外观与语言里的“桌面图标”和“首页背景”：从相册选图，换过的都留着，长按删除。
+// 外观与语言里的“桌面图标”“首页背景”“收藏背景”：从相册选图，换过的都留着，长按删除。
 // 图片只存在这台手机里（IndexedDB），不上传。
 //
 // iPhone 只在“添加到主屏幕”那一刻读图标，网页改不了已经在桌面上的那个。所以换图标是：
@@ -92,25 +92,45 @@
       soft: !pic.dark && worst(0, 40) > .82 // 几乎是白纸：字用平时的深灰，不用黑
     };
   }
+  // 首页和收藏各用各的，图放在同一个图库里
+  const SCENES = { bg: 'html.tv-has-bg.tv-has-bg', fav: 'html.tv-has-bg.tv-fav' };
   const sheet = document.head.appendChild(document.createElement('style'));
+  const favPage = document.getElementById('allFavOverlay');
+  const looks = {};
   async function showBackground() {
-    const pic = chosen('bg') && (await all('bg')).find(p => p.id === chosen('bg'));
-    const edge = pic && await edges(pic);
-    if (edge) {
-      root.dataset.head = edge.head; // 时间栏的颜色
-      for (const k of ['head', 'foot', 'veil']) root.style.setProperty('--tv-' + k, edge[k]);
-      try { localStorage.setItem('tv_edge', JSON.stringify(edge)); } catch (e) {}
+    const list = await all('bg');
+    let css = '';
+    for (const scene in SCENES) {
+      const pic = list.find(p => p.id === chosen(scene));
+      looks[scene] = pic ? await edges(pic) : null;
+      if (pic) css += `${SCENES[scene]}{--tv-pic:url(${pic.data});--tv-h:${Math.max(screen.height, innerHeight)}px}\n`;
     }
-    root.classList.toggle('tv-has-bg', !!pic);
-    root.classList.toggle('tv-bg-dark', !!pic && pic.dark);
-    root.classList.toggle('tv-bg-soft', !!edge && edge.soft);
+    if (looks.bg) try { localStorage.setItem('tv_edge', JSON.stringify(looks.bg)); } catch (e) {}
     // 画在最底层的画布上，这样 iOS 26 底下多出来的那条空白也能铺到
-    sheet.textContent = pic ? `html.tv-has-bg.tv-has-bg{--tv-pic:url(${pic.data});--tv-h:${Math.max(screen.height, innerHeight)}px}` : '';
+    sheet.textContent = css;
+    paint();
   }
-  const onHome = () => root.classList.toggle('tv-home', document.getElementById('pageHome').classList.contains('active'));
+  // 看现在停在哪一页，换上那一页的图
+  function paint() {
+    const fav = favPage.classList.contains('show');
+    const look = looks[fav ? 'fav' : 'bg'];
+    if (look) {
+      for (const k of ['head', 'foot', 'veil']) root.style.setProperty('--tv-' + k, look[k]);
+      root.dataset.head = look.head; // 时间栏的颜色
+    }
+    root.classList.toggle('tv-has-bg', !!look);
+    root.classList.toggle('tv-bg-dark', !!look && look.dark);
+    root.classList.toggle('tv-bg-soft', !!look && look.soft);
+    root.classList.toggle('tv-fav', fav && !!look);
+    onHome();
+  }
+  const onHome = () => root.classList.toggle('tv-home', favPage.classList.contains('show') || document.getElementById('pageHome').classList.contains('active'));
   const turn = switchPage;
   switchPage = function (page) { turn(page); onHome(); };
   onHome();
+  // 开着收藏页时点底下的首页、搜索、设置，先把收藏收起来，不然像没反应
+  document.querySelector('mdui-navigation-bar').addEventListener('click', e => { if (e.target.closest('mdui-navigation-bar-item')) closeAllFav(); });
+  new MutationObserver(paint).observe(favPage, { attributes: true, attributeFilter: ['class'] });
 
   /* ---------- 把记录带到新图标里 ---------- */
   const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -158,7 +178,7 @@
   let last = null;
   collectBackupPayload = async function (f) {
     const p = await collect(f);
-    try { p.pictures = { list: await all(), bg: chosen('bg'), icon: chosen('icon') }; } catch (e) {}
+    try { p.pictures = { list: await all(), bg: chosen('bg'), fav: chosen('fav'), icon: chosen('icon') }; } catch (e) {}
     return p;
   };
   decryptBackup = async function (a, b) { return (last = await decrypt(a, b)); };
@@ -166,28 +186,30 @@
     const r = await restore(a, b, c), got = last && last.pictures;
     if (r.ok && got) {
       for (const p of got.list) if (/^data:image\/jpeg;base64,[\w+/=]+$/.test(p.data)) await save(p);
-      choose('bg', got.bg); choose('icon', got.icon);
+      choose('bg', got.bg); choose('fav', got.fav || 0); choose('icon', got.icon);
       await draw(); await showBackground();
     }
     return r;
   };
 
-  /* ---------- 设置里的两排图 ---------- */
+  /* ---------- 设置里的三排图 ---------- */
   const section = document.getElementById('uiFontOptions').closest('.st-card');
   const rows = {
     icon: { name: '桌面图标', mark: 'app-window', none: 'icon-180.png' },
-    bg: { name: '首页背景', mark: 'image', none: '' }
+    bg: { name: '首页背景', mark: 'image', none: '' },
+    fav: { name: '收藏背景', mark: 'heart', none: '' }
   };
+  const store = kind => kind === 'icon' ? 'icon' : 'bg'; // 首页和收藏共用一个图库
+  const top = section.firstElementChild;
   for (const kind in rows) {
     const r = rows[kind], box = document.createElement('div');
     box.className = 'st-item tv-pics';
     box.innerHTML = `<div class="left"><iconify-icon icon="lucide:${r.mark}"></iconify-icon><div><div class="t">${r.name}</div></div></div><div class="tv-row" id="tv-${kind}"></div><input type="file" accept="image/*" hidden>`;
-    section.prepend(box);
+    section.insertBefore(box, top);
     r.row = box.querySelector('.tv-row');
     r.input = box.querySelector('input');
     r.input.addEventListener('change', () => add(kind, r.input.files[0]));
   }
-  section.prepend(rows.icon.row.parentNode);
 
   async function add(kind, file) {
     rows[kind].input.value = '';
@@ -195,7 +217,7 @@
     try {
       const tall = Math.max(screen.height, screen.width), wide = Math.min(screen.height, screen.width);
       const pic = kind === 'icon' ? await shrink(file, ICON_SIZE, ICON_SIZE, .86) : await shrink(file, wide * 2, tall * 2, .8);
-      pic.id = Date.now(); pic.kind = kind;
+      pic.id = Date.now(); pic.kind = store(kind);
       await save(pic);
       await pick(kind, pic);
     } catch (e) { toast('这张图打不开，换一张试试'); }
@@ -203,15 +225,15 @@
 
   async function pick(kind, pic) {
     if (kind === 'icon') { await draw(); return changeIcon(pic); }
-    choose('bg', pic ? pic.id : 0);
+    choose(kind, pic ? pic.id : 0);
     await draw(); await showBackground();
-    toast(pic ? '首页背景换好了' : '首页背景去掉了');
+    toast(rows[kind].name + (pic ? '换好了' : '去掉了'));
   }
 
   async function remove(kind, pic) {
-    if (!await wtConfirm('删掉这张', kind === 'icon' ? '只是从这里拿掉，桌面上的图标不受影响。' : '从这里拿掉；正在用的话，首页会变回没有背景。', '删除')) return;
+    if (!await wtConfirm('删掉这张', kind === 'icon' ? '只是从这里拿掉，桌面上的图标不受影响。' : '首页和收藏共用这些图。删掉以后，正在用它的那一页会变回没有背景。', '删除')) return;
     await drop(pic.id);
-    if (chosen(kind) === pic.id) choose(kind, 0);
+    for (const k in rows) if (store(k) === pic.kind && chosen(k) === pic.id) choose(k, 0);
     await draw(); await showBackground();
   }
 
@@ -230,7 +252,7 @@
 
   async function draw() {
     for (const kind in rows) {
-      const { row, none, input } = rows[kind], now = chosen(kind), list = await all(kind);
+      const { row, none, input } = rows[kind], now = chosen(kind), list = await all(store(kind));
       const tile = (cls, label, image) => {
         const n = document.createElement('button');
         n.type = 'button'; n.className = 'tv-tile ' + cls; n.setAttribute('aria-label', label);

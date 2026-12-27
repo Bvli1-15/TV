@@ -9029,22 +9029,31 @@ html.tv-has-bg.tv-below.tv-home:not(.tv-fs):not(:has(body.player-open)){backgrou
 @media(orientation:landscape){html.tv-has-bg.tv-home{background-size:cover!important}}
 html.tv-has-bg.tv-home:not(.tv-fs) :is(body,.top-bar,mdui-navigation-bar){background:transparent!important;box-shadow:none}
 html.tv-has-bg.tv-home:not(.tv-fs) body::before{background:transparent}
-html.tv-has-bg.tv-home :is(#pageHome,.top-bar,mdui-navigation-bar){--on-sf:#121316;--on-sf-v:#2C2E32;--p:#1F2124;--mdui-color-on-surface-variant:44,46,50;--mdui-color-on-surface:18,19,22}
-html.tv-has-bg.tv-bg-dark.tv-home :is(#pageHome,.top-bar,mdui-navigation-bar){--on-sf:#F1F2F4;--on-sf-v:#D5D7DA;--p:#ECEDEF;--mdui-color-on-surface-variant:213,215,218;--mdui-color-on-surface:241,242,244}
-html.tv-has-bg.tv-bg-soft.tv-home :is(#pageHome,.top-bar,mdui-navigation-bar){--on-sf:#505050;--on-sf-v:#6B6B6B;--p:#6B6B6B;--mdui-color-on-surface-variant:107,107,107;--mdui-color-on-surface:80,80,80}
-html.tv-has-bg.tv-home :is(#pageHome,.top-bar){color:var(--on-sf)}
+html.tv-has-bg.tv-home :is(#pageHome,#allFavOverlay,.top-bar,mdui-navigation-bar){--on-sf:#121316;--on-sf-v:#2C2E32;--p:#1F2124;--mdui-color-on-surface-variant:44,46,50;--mdui-color-on-surface:18,19,22}
+html.tv-has-bg.tv-bg-dark.tv-home :is(#pageHome,#allFavOverlay,.top-bar,mdui-navigation-bar){--on-sf:#F1F2F4;--on-sf-v:#D5D7DA;--p:#ECEDEF;--mdui-color-on-surface-variant:213,215,218;--mdui-color-on-surface:241,242,244}
+html.tv-has-bg.tv-bg-soft.tv-home :is(#pageHome,#allFavOverlay,.top-bar,mdui-navigation-bar){--on-sf:#505050;--on-sf-v:#6B6B6B;--p:#6B6B6B;--mdui-color-on-surface-variant:107,107,107;--mdui-color-on-surface:80,80,80}
+html.tv-has-bg.tv-home :is(#pageHome,#allFavOverlay,.top-bar){color:var(--on-sf)}
 /* 片名落在图最花的地方也看得清：描一圈淡影，不动图本身 */
-html.tv-has-bg.tv-home:not(.tv-bg-soft) :is(#pageHome,.top-bar,mdui-navigation-bar){text-shadow:0 0 6px rgba(255,255,255,.7)}
-html.tv-has-bg.tv-bg-dark.tv-home :is(#pageHome,.top-bar,mdui-navigation-bar){text-shadow:0 0 6px rgba(0,0,0,.75),0 1px 2px rgba(0,0,0,.5)}
-html.tv-has-bg.tv-home #pageHome .card-img{text-shadow:none}
-html.tv-has-bg.tv-home #pageHome .card-img{--on-sf:#18191C;--on-sf-v:#414347}
-/* 设置里换图标和背景的两排图 */
+html.tv-has-bg.tv-home:not(.tv-bg-soft) :is(#pageHome,#allFavOverlay,.top-bar,mdui-navigation-bar){text-shadow:0 0 6px rgba(255,255,255,.7)}
+html.tv-has-bg.tv-bg-dark.tv-home :is(#pageHome,#allFavOverlay,.top-bar,mdui-navigation-bar){text-shadow:0 0 6px rgba(0,0,0,.75),0 1px 2px rgba(0,0,0,.5)}
+html.tv-has-bg.tv-home :is(#pageHome,#allFavOverlay) .card-img{text-shadow:none}
+html.tv-has-bg.tv-home :is(#pageHome,#allFavOverlay) .card-img{--on-sf:#18191C;--on-sf-v:#414347}
+/* 收藏页有自己的背景：这一页本来是盖在首页上的一整张，变透明后把底下的收起来 */
+html.tv-fav #allFavOverlay{background:transparent;bottom:80px} /* 导航栏是透明的，别让卡片滚到它后面 */
+html.tv-fav.tv-gap #allFavOverlay{bottom:58px}
+html.tv-fav #allFavOverlay .card-lg{text-shadow:none}
+html.tv-fav:not(.tv-bg-soft) #allFavOverlay .card-lg{background:rgba(255,255,255,.72)}
+html.tv-fav.tv-bg-dark #allFavOverlay .card-lg{background:rgba(26,26,28,.7)}
+html.tv-fav.tv-bg-dark #allFavOverlay .card-tag{background:rgba(255,255,255,.14);color:#E4E5E7}
+html.tv-fav :is(.top-bar,#contentArea,#btnTop){visibility:hidden}
+html.tv-fav #allFavOverlay .fullpage-header{border-color:transparent;background:transparent}
+/* 设置里换图标和背景的图 */
 .st-item.tv-pics{flex-direction:column;align-items:stretch;gap:12px;overflow:hidden}
 .tv-row{display:flex;gap:12px;overflow-x:auto;margin:0 -18px;padding:3px 18px 5px;scrollbar-width:none}
 .tv-row::-webkit-scrollbar{display:none}
 .tv-tile{flex:none;width:60px;height:60px;border:0;padding:0;border-radius:14px;background:var(--sf-v) center/cover no-repeat;color:var(--on-sf-v);font-size:22px;display:flex;align-items:center;justify-content:center;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:pan-x pan-y}
-#tv-bg .tv-tile{height:112px;border-radius:11px}
-.tv-tile.add,#tv-bg .tv-tile:nth-child(2){background-color:transparent;box-shadow:inset 0 0 0 1.5px var(--ol)}
+:is(#tv-bg,#tv-fav) .tv-tile{height:112px;border-radius:11px}
+.tv-tile.add,:is(#tv-bg,#tv-fav) .tv-tile:nth-child(2){background-color:transparent;box-shadow:inset 0 0 0 1.5px var(--ol)}
 .tv-tile.on{outline:2.5px solid var(--p);outline-offset:-.5px;box-shadow:inset 0 0 0 2px var(--sf)}
 .tv-panel{position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(18,19,22,.5)}
 .tv-panel.top{align-items:flex-start;padding-top:calc(48px + env(safe-area-inset-top,0px))}

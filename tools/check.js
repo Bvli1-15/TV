@@ -165,6 +165,25 @@ function expect(name, got, want) {
       return getComputedStyle(document.documentElement).backgroundImage.includes('data:image/jpeg');
     }).join()), 'true,false');
     await look();
+    await tiles('fav').nth(2).tap();
+    await page.waitForTimeout(700);
+    expect('收藏背景自己选，和首页共用图库', await page.evaluate(() => [localStorage.tv_fav !== '0', localStorage.tv_fav === localStorage.tv_bg, document.querySelectorAll('#tv-fav .tv-tile').length].join()), 'true,true,4');
+    expect('收藏页有背景，关掉后不留痕迹', await page.evaluate(async () => {
+      const wait = () => new Promise(done => setTimeout(done, 100));
+      const paper = () => getComputedStyle(document.documentElement).backgroundImage.includes('data:image/jpeg') && getComputedStyle(allFavOverlay).backgroundColor === 'rgba(0, 0, 0, 0)';
+      closeSettingsDetail(); switchPage('search');
+      openAllFav(); await wait();
+      const open = paper();
+      closeAllFav(); await wait();
+      return [open, getComputedStyle(document.documentElement).backgroundImage.includes('data:image/jpeg'), getComputedStyle(document.querySelector('.top-bar')).visibility].join();
+    }), 'true,false,visible');
+    await page.evaluate(() => { switchPage('home'); openAllFav(); });
+    await page.waitForTimeout(300);
+    const nav = await page.locator('mdui-navigation-bar').boundingBox();
+    await page.touchscreen.tap(nav.width / 2, nav.y + 25);
+    await page.waitForTimeout(400);
+    expect('收藏页开着时点搜索能过去', await page.evaluate(() => currentPage + isAllFavOpen()), 'searchfalse');
+    await look();
     const first = await tiles('bg').nth(2).boundingBox();
     await cdp0.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: first.x + 20, y: first.y + 20 }] });
     await page.waitForTimeout(900);
@@ -174,8 +193,8 @@ function expect(name, got, want) {
     await page.waitForTimeout(700);
     expect('长按删除，正在用的删掉就没有背景', await page.evaluate(() => {
       const left = document.querySelectorAll('#tv-bg .tv-tile').length;
-      return left + ',' + document.documentElement.classList.contains('tv-has-bg');
-    }), '3,false');
+      return left + ',' + document.documentElement.classList.contains('tv-has-bg') + localStorage.tv_fav;
+    }), '3,false0');
     await page.locator('#tv-icon').locator('xpath=../input').setInputFiles(path.join(ROOT, 'icon-512.png'));
     await page.waitForTimeout(1200);
     const icon = await page.evaluate(() => {
