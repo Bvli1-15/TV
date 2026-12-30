@@ -327,6 +327,39 @@ function expect(name, got, want) {
     await touch('touchEnd');
     expect('开关下面的小字对得上', await page.evaluate(() => [swGesture, psSwGesture].every(n => n.parentNode.textContent.includes('左侧上下滑调亮度'))), true);
 
+    // 加载画面：片子还在走时的误报不弹；真卡住超过一秒才弹，缓过来就收
+    const veil = () => page.evaluate(() => playerLoading.classList.contains('show'));
+    await page.evaluate(() => videoEl.play());
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { window.flashed = 0; new MutationObserver(() => { if (playerLoading.classList.contains('show')) flashed++; }).observe(playerLoading, { attributes: true }); videoEl.dispatchEvent(new Event('stalled')); videoEl.dispatchEvent(new Event('waiting')); });
+    await page.waitForTimeout(1800);
+    expect('片子还在放就不弹加载', await page.evaluate(() => flashed), 0);
+    await page.evaluate(() => { videoEl.pause(); Object.defineProperty(videoEl, 'readyState', { configurable: true, get: () => 2 }); videoEl.dispatchEvent(new Event('waiting')); });
+    await page.waitForTimeout(700);
+    const early = await veil();
+    await page.waitForTimeout(1100);
+    expect('真卡住过一会儿才弹', early + '' + await veil(), 'falsetrue');
+    await page.evaluate(() => { delete videoEl.readyState; videoEl.dispatchEvent(new Event('canplay')); });
+    expect('缓过来就收起', await veil(), false);
+    expect('iPhone 喊停也继续存', await page.evaluate(async () => {
+      // 假的下载器：刚开始听系统的停下，稳稳放了 3 秒后自己接着下，再喊停就不理
+      const log = [], real = hlsInst, wait = ms => new Promise(ok => setTimeout(ok, ms));
+      const h = hlsInst = Object.assign(Object.create(Hls.prototype), { started: true, networkControllers: [{ fragmentLoader: 1, stopLoad() { log.push('停'); }, startLoad() { log.push('下'); } }] });
+      Object.defineProperty(h, 'media', { value: videoEl });
+      videoEl.dispatchEvent(new Event('seeking'));
+      h.pauseBuffering(); await wait(4500); h.pauseBuffering(); h.resumeBuffering();
+      hlsInst = real;
+      return log.join('') + ',' + HLS_LOAD_CFG.maxBufferLength;
+    }), '停下,120');
+
+    expect('卡在跳转中会自己脱身', await page.evaluate(async () => {
+      const from = videoEl.currentTime;
+      Object.defineProperty(videoEl, 'seeking', { configurable: true, get: () => true });
+      await new Promise(ok => setTimeout(ok, 2700));
+      delete videoEl.seeking;
+      return Math.abs(videoEl.currentTime - from - 0.1) < 0.05;
+    }), true);
+
     // 竖屏：点一下不暂停，只叫出或收起按钮；连点两下才暂停，左下角的按钮照旧
     await page.evaluate(() => { exitFsMode(); return videoEl.play(); });
     await page.waitForTimeout(2600);

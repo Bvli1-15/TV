@@ -22,6 +22,7 @@
 | 右上角只留收藏 | `tools/add-before-body-end.html` |
 | 外观与语言里换桌面图标、首页背景、收藏背景（后两个共用一个图库）：换过的都留着，长按删除。图只存在手机里；导出备份时一起带上 | `personal.js`，样式在 `tools/add-before-body-end.html` |
 | 换图标的走法：iPhone 只在“添加到主屏幕”时读图标，所以带着图和观看记录跳到 Safari（都在网址 # 后面），重新添加，新图标第一次打开时把记录放回去 | `personal.js`；开头换图标那几行在 `tools/update.py` 的 `HEAD_META` |
+| 提前存 2 分钟，不听 iPhone 的喊停（它只让存 10～30 秒），但刚打开、换集、跳进度后的头 3 秒听它的；卡在跳转中两秒会自己再挪一下；加载画面只在真卡住一秒以上才弹 | `tools/add-before-body-end.html` 里的 `pauseBuffering`、`startLoading` |
 | 竖屏点一下画面只叫出按钮，连点两下才暂停（跟横屏一样） | `tools/add-before-body-end.html` 里的 `isLandscape` |
 | 一起看：私密房间、同步播放、聊天。换掉了原版按影片分的公开房间（不建房间就不连服务器），只留它的聊天界面 | `together.js`，样式在 `tools/add-before-body-end.html`；测试是 `tools/check-room.js`（两个浏览器当两个人，设 `TV_SERVERS=ws://…` 可以连本地服务器） |
 | 一起看的入口：首页右上角收藏旁边（`#tvGate`）、播放页片名旁边（`#tvDoor`）；不放片也能先建房间 | `together.js` |

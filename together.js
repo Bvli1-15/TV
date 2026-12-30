@@ -351,7 +351,7 @@
     // 说好在放，我却停着（或者反过来）：自己接上，别两边干等
     const stop = shared.paused || held();
     if (videoEl.paused !== stop && (stop || !refused) && !pauseTimer && live() && !videoEl.ended && t - triedAt > 1500 && !pressed('play') && !pressed('pause')) { triedAt = t; align(); }
-    showWait(together() && !shared.paused && !videoEl.ended ? held() ? 'held' : stuckAt && t - stuckAt > 700 ? 'stuck' : '' : '');
+    showWait(together() && !shared.paused && !videoEl.ended ? held() ? 'held' : stuckAt && t - stuckAt > 1400 ? 'stuck' : '' : '');
     if (shared.by === wtIdentity.uid && !shared.paused && !held() && !holding && !settling && !videoEl.paused && !videoEl.seeking && t - beatAt > 4000) {
       beatAt = t;
       shared.pos = videoEl.currentTime; shared.at = t;

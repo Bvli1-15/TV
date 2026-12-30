@@ -130,7 +130,7 @@ const expect = (name, got, want) => { const ok = got === want; if (!ok) failed++
   await until(async () => (await at(A)).t > 88);
   await A.evaluate(() => HTMLMediaElement.prototype.pause.call(videoEl));
   expect('播放器自己停下，不连累朋友', await until(async () => { const [a, b] = [await at(A), await at(B)]; return !a.paused && !b.paused && !a.shared.paused && a.t > 91; }, 8000), true);
-  expect('自己接上后对得上', await until(() => near(A, B)), true);
+  expect('自己接上后对得上', await until(() => near(A, B, 1.6)), true); // 差 1.5 秒以内本来就不拽
   // 点输入框：键盘要留得住
   const box = await A.evaluate(() => { const r = wtInput.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
   await A.evaluate(() => { window.lost = 0; wtInput.addEventListener('blur', () => lost++); });

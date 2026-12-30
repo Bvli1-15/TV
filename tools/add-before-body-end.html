@@ -73,6 +73,8 @@ html.tv-strip-in #wtPanel{top:auto;left:0;right:0;width:auto;padding:0}
 html.tv-strip-in #wtPanel>:not(.wt-foot){display:none!important}
 html.tv-strip-in #wtPanel .wt-foot{border-top:0;padding:8px 10px}
 html.tv-strip-in #wtPanel .wt-share{display:none}
+.player-loading.show{animation:tvFade .25s ease}
+@keyframes tvFade{from{opacity:0}}
 html.tv-chat-full #wtPanel{padding-top:env(safe-area-inset-top,0px)}
 html.tv-typing #wtPanel .wt-foot{padding-bottom:8px}
 #wtPanel.no-room :is(.wt-foot,#tvLeave,#wtOnlineBtn,.wt-status>*){display:none!important}
@@ -168,6 +170,41 @@ html.embed-boot body::before{display:none}
 <script>
 /* 多存一些再播：线路忽快忽慢、或者 2 倍 3 倍速时，40 秒的缓冲很快就见底 */
 try{HLS_LOAD_CFG.maxBufferLength=120;HLS_LOAD_CFG.maxMaxBufferLength=300;}catch(e){}
+/* iPhone 会自己喊停：存够 30 秒就不让下，掉到 10 秒才让继续，上面设的 120 秒等于没用，
+   线路抖一下就见底、卡一秒。所以稳稳放了 3 秒以后就不听它的，一直存到我们要的量。
+   刚打开、换集、刚跳完进度那几秒还是听它的：那时猛下会挤得播放器找不到第一帧，两个人一起换集时试出来过 */
+(function(){
+  if(!window.Hls)return;
+  var P=Hls.prototype,halt=P.pauseBuffering,go=P.resumeBuffering,since=0;
+  function steady(){return since&&Date.now()-since>3000;}
+  P.pauseBuffering=function(){if(this===hlsInst&&steady())return;this._halted=true;halt.call(this);};
+  P.resumeBuffering=function(){if(this===hlsInst&&!this._halted&&steady())return;this._halted=false;go.call(this);}; /* 正放着、也没停过，就别“继续”，那会掐断正在下的一段 */
+  var lost=0,spot=-1,tries=0; /* 刚换集时偶尔这样：片子已经下好，播放器却卡在“跳转中”出不来。两秒没动静就替它再挪一下，还不行就把播放器重新接一次 */
+  setInterval(function(){
+    var v=videoEl;
+    if(!v.seeking||v.readyState<3||v.currentTime!==spot){if(!v.seeking)tries=0;spot=v.currentTime;lost=Date.now();}
+    else if(Date.now()-lost>2000){lost=Date.now();try{if(++tries===2&&hlsInst&&hlsInst.media===v)hlsInst.recoverMediaError();else v.currentTime=spot+0.1;}catch(e){}}
+  },250);
+  setInterval(function(){
+    var h=hlsInst;
+    if(!h||h.media!==videoEl||videoEl.seeking||videoEl.readyState<3||!(videoEl.currentTime>0)){since=0;return;}
+    if(!since)since=Date.now();
+    if(h._halted&&steady()){h._halted=false;go.call(h);}
+  },500);
+  ["emptied","seeking"].forEach(function(t){videoEl.addEventListener(t,function(){since=0;});});
+})();
+/* 加载画面：片子还在走就不弹（iPhone 一阵子没新数据就报 stalled，其实存货还够）；
+   看到一半卡住，先等一秒，自己缓过来就不打扰 */
+(function(){
+  var show=startLoading,hide=stopLoading,wait=0;
+  function ok(){return videoEl.readyState>=3&&!videoEl.seeking;}
+  startLoading=function(){
+    if(!(videoEl.currentTime>0&&videoEl.readyState>0)||videoEl.seeking){clearTimeout(wait);wait=0;show();return;} /* 刚打开、自己拖进度：照旧马上提示 */
+    if(ok()||wait||playerLoading.classList.contains("show"))return;
+    wait=setTimeout(function(){wait=0;if(!ok()&&!videoEl.ended)show();},1000);
+  };
+  stopLoading=function(){clearTimeout(wait);wait=0;hide();};
+})();
 </script>
 <script>
 /* 竖着拿、画面转 90° 全屏时，让开顶上的时间栏 */
